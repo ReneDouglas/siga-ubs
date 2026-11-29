@@ -1,9 +1,7 @@
 package br.com.tecsus.sigaubs.services;
 
-import br.com.tecsus.sigaubs.dtos.MedicalProceduresTotalDTO;
 import br.com.tecsus.sigaubs.dtos.AppointmentCommandDTO;
 import br.com.tecsus.sigaubs.dtos.PatientOpenAppointmentDTO;
-import br.com.tecsus.sigaubs.dtos.ProcedureTypeTotalDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.*;
 import br.com.tecsus.sigaubs.enums.AppointmentStatus;
@@ -132,11 +130,6 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PatientOpenAppointmentDTO> findOpenAppointmentsQueuePaginated(ProcedureType type, Long ubsId, Long specialtyId, Pageable pageable) {
-        return appointmentRepository.findOpenAppointmentsQueuePaginated(type, ubsId, specialtyId, pageable);
-    }
-
-    @Transactional(readOnly = true)
     public Page<PatientOpenAppointmentDTO> findOpenAppointmentsQueuePaginatedV2(Long ubsId, Long specialtyId, Long medicalProcedureId, Pageable pageable) {
         return appointmentRepository.findOpenAppointmentsQueuePaginatedV2(ubsId, specialtyId, medicalProcedureId, pageable);
     }
@@ -178,16 +171,6 @@ public class AppointmentService {
     @Transactional
     public Appointment findForUpdateWithQueueDetails(Long id) {
         return appointmentRepository.findByIdForUpdateWithQueueDetails(id).orElse(null);
-    }
-
-    @Transactional(readOnly = true)
-    public List<ProcedureTypeTotalDTO> findProcedureTypeTotal(Long ubsId, Long specialtyId) {
-        return appointmentRepository.totalByProcedureTypeAndUBSAndSpecialty(ubsId, specialtyId);
-    }
-
-    @Transactional(readOnly = true)
-    public List<MedicalProceduresTotalDTO> findMedicalProceduresTotal(Long ubsId, Long specialtyId) {
-        return appointmentRepository.totalByMedicalProceduresAndUBSAndSpecialty(ubsId, specialtyId);
     }
 
     @Transactional

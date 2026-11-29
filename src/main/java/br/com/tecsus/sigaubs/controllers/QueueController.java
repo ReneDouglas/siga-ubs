@@ -11,7 +11,6 @@ import br.com.tecsus.sigaubs.utils.PaginationPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -51,31 +50,6 @@ public class QueueController {
         this.medicalSlotService = medicalSlotService;
         this.contemplationService = contemplationService;
         this.reauthenticationService = reauthenticationService;
-    }
-
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @GetMapping("/queue-management")
-    public String getQueuePage(Model model) {
-
-        addFilterOptions(model);
-        model.addAttribute("consultasPage",
-                new PageImpl<PatientOpenAppointmentDTO>(
-                        List.of(),
-                        PaginationPolicy.defaultPageRequest(),
-                        0));
-        model.addAttribute("examesPage",
-                new PageImpl<PatientOpenAppointmentDTO>(
-                        List.of(),
-                        PaginationPolicy.defaultPageRequest(),
-                        0));
-        model.addAttribute("cirurgiasPage",
-                new PageImpl<PatientOpenAppointmentDTO>(
-                        List.of(),
-                        PaginationPolicy.defaultPageRequest(),
-                        0));
-        model.addAttribute("hide", "hidden");
-
-        return "queueManagement/queue_management";
     }
 
     // Sem @PreAuthorize de propósito: a fila v2 fica visível para qualquer usuário autenticado
@@ -122,48 +96,6 @@ public class QueueController {
 
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @GetMapping("/queue-management/search")
-    public String searchOpenAppointmentsQueue(@RequestParam Long basicHealthUnit,
-            @RequestParam Long specialty,
-            Model model) {
-
-        var consultas = appointmentService
-                .findOpenAppointmentsQueuePaginated(
-                        ProcedureType.CONSULTA,
-                        basicHealthUnit,
-                        specialty,
-                        PaginationPolicy.defaultPageRequest());
-        var exames = appointmentService
-                .findOpenAppointmentsQueuePaginated(
-                        ProcedureType.EXAME,
-                        basicHealthUnit,
-                        specialty,
-                        PaginationPolicy.defaultPageRequest());
-        var cirurgias = appointmentService
-                .findOpenAppointmentsQueuePaginated(
-                        ProcedureType.CIRURGIA,
-                        basicHealthUnit,
-                        specialty,
-                        PaginationPolicy.defaultPageRequest());
-
-        var totalProceduresType = appointmentService.findProcedureTypeTotal(basicHealthUnit, specialty);
-        var totalMedicalProcedures = appointmentService.findMedicalProceduresTotal(basicHealthUnit, specialty);
-
-        model.addAttribute("selectedUBS", basicHealthUnit);
-        model.addAttribute("basicHealthUnits", basicHealthUnitService.findAllUBS());
-        model.addAttribute("selectedSpecialty", specialty);
-        model.addAttribute("specialties", specialtyService.findSpecialties());
-        model.addAttribute("consultasPage", consultas);
-        model.addAttribute("examesPage", exames);
-        model.addAttribute("cirurgiasPage", cirurgias);
-        model.addAttribute("totalProceduresType", totalProceduresType);
-        model.addAttribute("totalMedicalProcedures", totalMedicalProcedures);
-        model.addAttribute("hide", "hidden");
-
-        return "queueManagement/queue_management";
-    }
-
     // Sem @PreAuthorize de propósito: ver comentário em getQueuePageV2.
     @GetMapping("/queue-management/v2/search")
     public String searchOpenAppointmentsQueueV2(@RequestParam(required = false) Long basicHealthUnit,
@@ -194,52 +126,6 @@ public class QueueController {
         return "queueManagement/queueFragments/queue_datatable";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @GetMapping("/queue-management/paginated")
-    public String getOpenAppointmentsQueuePaginated(Model model,
-            @RequestParam(value = "page", defaultValue = "0", required = false) int currentPage,
-            @RequestParam(value = "consultasPageSize", defaultValue = ""
-                    + PaginationPolicy.DEFAULT_PAGE_SIZE, required = false) int consultasPageSize,
-            @RequestParam(value = "examesPageSize", defaultValue = ""
-                    + PaginationPolicy.DEFAULT_PAGE_SIZE, required = false) int examesPageSize,
-            @RequestParam(value = "cirurgiasPageSize", defaultValue = ""
-                    + PaginationPolicy.DEFAULT_PAGE_SIZE, required = false) int cirurgiasPageSize,
-            @RequestParam(value = "ubs") Long ubs,
-            @RequestParam(value = "specialty") Long specialty,
-            @RequestParam(value = "type") String procedureType) {
-
-        model.addAttribute("selectedUBS", ubs);
-        model.addAttribute("selectedSpecialty", specialty);
-
-        if (procedureType.equals(ProcedureType.CONSULTA.toString())) {
-            model.addAttribute("consultasPage", appointmentService
-                    .findOpenAppointmentsQueuePaginated(
-                            ProcedureType.CONSULTA,
-                            ubs,
-                            specialty,
-                            PaginationPolicy.pageRequest(currentPage, consultasPageSize)));
-            return "queueManagement/queueFragments/queue_tabs_consultas";
-        } else if (procedureType.equals(ProcedureType.EXAME.toString())) {
-            model.addAttribute("examesPage", appointmentService
-                    .findOpenAppointmentsQueuePaginated(
-                            ProcedureType.EXAME,
-                            ubs,
-                            specialty,
-                            PaginationPolicy.pageRequest(currentPage, examesPageSize)));
-            return "queueManagement/queueFragments/queue_tabs_exames";
-        } else if (procedureType.equals(ProcedureType.CIRURGIA.toString())) {
-            model.addAttribute("cirurgiasPage", appointmentService
-                    .findOpenAppointmentsQueuePaginated(
-                            ProcedureType.CIRURGIA,
-                            ubs,
-                            specialty,
-                            PaginationPolicy.pageRequest(currentPage, cirurgiasPageSize)));
-            return "queueManagement/queueFragments/queue_tabs_cirurgias";
-
-        }
-        return "queueManagement/queue_management";
-    }
-
     // Sem @PreAuthorize de propósito: ver comentário em getQueuePageV2.
     @GetMapping("/queue-management/v2/paginated")
     public String getOpenAppointmentsQueuePaginatedV2(Model model,
@@ -268,42 +154,6 @@ public class QueueController {
                 PaginationPolicy.pageRequest(page, size)));
 
         return "queueManagement/queueFragments/queue_datatable";
-    }
-
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @GetMapping("/queue-management/{id}/load")
-    public String loadOpenAppointment(@PathVariable Long id,
-            @RequestParam Long ubs,
-            @RequestParam Long specialty,
-            Model model) {
-
-        var appointmentResult = appointmentService.findByIdWithQueueDetails(id);
-        if (appointmentResult.falhou()) {
-            model.addAttribute("message", appointmentResult.mensagem());
-            return "queueManagement/queueFragments/patientAppointment_error";
-        }
-
-        Appointment appointment = appointmentResult.valor();
-        MedicalSlot medicalSlot = new MedicalSlot();
-        medicalSlot.setMedicalProcedure(appointment.getMedicalProcedure());
-        medicalSlot.setBasicHealthUnit(appointment.getPatient().getBasicHealthUnit());
-
-        List<PatientOpenAppointmentDTO> patientOpenAppointments = appointmentService
-                .findPatientOpenAppointments(appointment.getPatient().getId());
-        patientOpenAppointments.removeIf(openAppt -> openAppt.appointmentId().equals(id));
-
-        Optional<MedicalSlot> availableSlots = medicalSlotService.findAvailableSlotsV2(medicalSlot);
-        int quantity = availableSlots.map(MedicalSlot::getCurrentSlots).orElse(0);
-
-        model.addAttribute("selectedUBS", ubs);
-        model.addAttribute("selectedSpecialty", specialty);
-        model.addAttribute("appointment", appointment);
-        model.addAttribute("isContemplated", false);
-        model.addAttribute("availableSlots", quantity);
-        model.addAttribute("medicalSlotId", medicalSlot.getId());
-        model.addAttribute("patientOpenAppointments", patientOpenAppointments);
-
-        return "queueManagement/queueFragments/patientAppointment_info";
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
@@ -344,37 +194,6 @@ public class QueueController {
         model.addAttribute("patientOpenAppointments", patientOpenAppointments);
 
         return "queueManagement/queueFragments/patientAppointment_info";
-    }
-
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @PostMapping(value = "/queue-management/contemplate")
-    public String contemplateByAdmin(@RequestParam String reason,
-            @RequestParam Long ubs,
-            @RequestParam Long specialty,
-            @RequestParam Long appointmentId,
-            @RequestParam Long medicalSlotId,
-            @AuthenticationPrincipal SystemUserDetails loggedUser,
-            HttpSession session,
-            RedirectAttributes redirectAttributes) {
-
-        log.info("Iniciando contemplação de paciente.");
-        reauthenticationService.requireAndConsume(
-                session, loggedUser, ReauthenticationService.MANUAL_CONTEMPLATION, appointmentId);
-        var resultado = contemplationService.contemplateAppointmentByAdmin(appointmentId, reason, medicalSlotId, loggedUser);
-        if (resultado.sucesso()) {
-            redirectAttributes.addFlashAttribute("error", false);
-            redirectAttributes.addFlashAttribute("message", "Paciente contemplado com sucesso.");
-            log.info("Paciente [Appoinment.id={}] contemplado com sucesso pelo usuário[nome={}].", appointmentId,
-                    loggedUser.getName());
-        } else {
-            redirectAttributes.addFlashAttribute("error", true);
-            redirectAttributes.addFlashAttribute("message", resultado.mensagem());
-            log.info("Erro ao contemplar paciente [Appoinment.id={}][SystemUser={}]: {}", appointmentId,
-                    loggedUser.getName(),
-                    resultado.mensagem());
-        }
-
-        return "redirect:/queue-management/search?basicHealthUnit=" + ubs + "&specialty=" + specialty;
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
@@ -445,11 +264,6 @@ public class QueueController {
             return Page.empty(pageable);
         }
         return appointmentService.findOpenAppointmentsQueuePaginatedV2(ubs, specialty, medicalProcedure, pageable);
-    }
-
-    private void addFilterOptions(Model model) {
-        model.addAttribute("basicHealthUnits", basicHealthUnitService.findAllUBS());
-        model.addAttribute("specialties", specialtyService.findSpecialties());
     }
 
 }

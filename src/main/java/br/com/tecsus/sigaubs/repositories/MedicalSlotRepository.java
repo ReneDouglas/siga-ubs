@@ -1,7 +1,5 @@
 package br.com.tecsus.sigaubs.repositories;
 
-import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
-import br.com.tecsus.sigaubs.entities.MedicalProcedure;
 import br.com.tecsus.sigaubs.entities.MedicalSlot;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,10 +12,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MedicalSlotRepository extends JpaRepository<MedicalSlot, Long>, MedicalSlotRepositoryCustom {
-
-    @Transactional(readOnly = true)
-    MedicalSlot findByMedicalProcedureAndBasicHealthUnitAndContemplationsIsNull(MedicalProcedure medicalProcedure,
-            BasicHealthUnit basicHealthUnit);
 
     @Transactional(readOnly = true)
     @Query("""

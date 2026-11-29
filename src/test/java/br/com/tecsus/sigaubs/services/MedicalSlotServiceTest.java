@@ -139,12 +139,9 @@ class MedicalSlotServiceTest {
                 5,
                 3);
 
-        medicalSlotService.findAvailableSlots(medicalSlot);
         medicalSlotService.findAvailableSlotsV2(medicalSlot);
         medicalSlotService.findAvailableSlotsByReferenceMonth();
 
-        verify(medicalSlotRepository).findByMedicalProcedureAndBasicHealthUnitAndContemplationsIsNull(
-                medicalSlot.getMedicalProcedure(), medicalSlot.getBasicHealthUnit());
         verify(medicalSlotRepository).findAvailableSlotsByMedicalProcedureAndUBS(10L, 1L);
         verify(medicalSlotRepository).findAllAvailableSlotsByReferenceMonth(
                 LocalDate.of(2026, 7, 1), LocalDate.of(2026, 8, 1));

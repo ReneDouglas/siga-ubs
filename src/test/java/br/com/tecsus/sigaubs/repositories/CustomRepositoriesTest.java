@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
 class CustomRepositoriesTest {
 
     @Test
-    void devePaginarFilaDeMarcacoesV1EV2() {
+    void devePaginarFilaDeMarcacoesV2() {
         EntityManager em = mock(EntityManager.class);
         JpaContext jpaContext = mock(JpaContext.class);
         when(jpaContext.getEntityManagerByManagedType(Appointment.class)).thenReturn(em);
@@ -51,26 +51,14 @@ class CustomRepositoriesTest {
                 LocalDateTime.now(), LocalDate.of(1980, 1, 1),
                 br.com.tecsus.sigaubs.enums.SocialSituationRating.UM_SALARIO_MINIMO, "Feminino");
 
-        TypedQuery<Long> idsQuery = typedQuery(List.of(10L));
-        TypedQuery<Long> countQuery = typedQuery(List.of(), 2L);
-        TypedQuery<PatientOpenAppointmentDTO> queueQuery = typedQuery(List.of(dto));
-        when(em.createQuery(anyString(), eq(Long.class))).thenReturn(idsQuery, countQuery);
-        when(em.createQuery(anyString(), eq(PatientOpenAppointmentDTO.class))).thenReturn(queueQuery);
-
         var repository = new AppointmentRepositoryCustomImpl(jpaContext);
-        var page = repository.findOpenAppointmentsQueuePaginated(ProcedureType.CONSULTA, 1L, 2L,
-                PageRequest.of(0, 1));
-
-        assertThat(page.getContent()).containsExactly(dto);
-        assertThat(page.getTotalElements()).isEqualTo(2);
-
         TypedQuery<Long> idsQueryV2 = typedQuery(List.of(10L));
         TypedQuery<Long> countQueryV2 = typedQuery(List.of(), 3L);
         TypedQuery<PatientOpenAppointmentDTO> queueQueryV2 = typedQuery(List.of(dto));
         when(em.createQuery(anyString(), eq(Long.class))).thenReturn(idsQueryV2, countQueryV2);
         when(em.createQuery(anyString(), eq(PatientOpenAppointmentDTO.class))).thenReturn(queueQueryV2);
 
-        page = repository.findOpenAppointmentsQueuePaginatedV2(1L, 2L, 3L, PageRequest.of(0, 1));
+        var page = repository.findOpenAppointmentsQueuePaginatedV2(1L, 2L, 3L, PageRequest.of(0, 1));
 
         assertThat(page.getContent()).containsExactly(dto);
         assertThat(page.getTotalElements()).isEqualTo(3);
