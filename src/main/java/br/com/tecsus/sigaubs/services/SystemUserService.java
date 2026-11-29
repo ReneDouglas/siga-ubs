@@ -127,7 +127,7 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
         return systemRoleRepository.findByRoleNotIn(List.of(Roles.ROLE_ADMIN.toString(), Roles.ROLE_SMS.toString()));
     }
 
-    public Page<SystemUser> findAllUsersByCreationUserPaginated(SystemUser systemUser, PageRequest pageRequest) {
+    public Page<SystemUser> findSystemUsersPaginated(SystemUser systemUser, PageRequest pageRequest) {
         return systemUserRepository.findSystemUsersPaginated(systemUser, pageRequest);
     }
 

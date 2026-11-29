@@ -108,7 +108,7 @@ class SessionControllerTest {
         when(systemUserService.findManageableSystemUserById(3L, loggedUser)).thenReturn(user);
         when(systemUserService.getRolesNotAdminAndNotManagement()).thenReturn(List.of(role));
         when(basicHealthUnitService.findAllUBS()).thenReturn(List.of(ubs));
-        when(systemUserService.findAllUsersByCreationUserPaginated(any(SystemUser.class), any(PageRequest.class)))
+        when(systemUserService.findSystemUsersPaginated(any(SystemUser.class), any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(user)));
         var model = model();
 

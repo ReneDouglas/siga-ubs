@@ -130,7 +130,7 @@ public class SessionController {
 
         SystemUser systemUser = searchUser.toFilterEntity();
         systemUsersPage = systemUserService
-                .findAllUsersByCreationUserPaginated(
+                .findSystemUsersPaginated(
                         systemUser,
                         PaginationPolicy.pageRequest(
                                 currentPage,
@@ -197,7 +197,7 @@ public class SessionController {
         SystemUser su = new SystemUser();
 
         Page<SystemUser> systemUsersPage = systemUserService
-                .findAllUsersByCreationUserPaginated(su,
+                .findSystemUsersPaginated(su,
                         PaginationPolicy.defaultPageRequest(
                                 Sort.Direction.DESC,
                                 "creationDate"));
