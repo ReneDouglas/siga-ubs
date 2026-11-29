@@ -89,9 +89,13 @@ public class SystemUserRepositoryImpl implements SystemUserRepositoryCustom {
         systemUsersIdQuery.setMaxResults(page.getPageSize());
         var systemUsersIds = systemUsersIdQuery.getResultList();
 
-        Query count = em.createQuery("SELECT COUNT(su.id) " + filters);
-        attachParameters(count, systemUser);
-        long totalCountSystemUsers = (long) count.getSingleResult();
+        long totalCountSystemUsers = systemUsersIds.size();
+
+        if (systemUsersIds.size() >= page.getPageSize()) {
+            Query count = em.createQuery("SELECT COUNT(su.id) " + filters);
+            attachParameters(count, systemUser);
+            totalCountSystemUsers = (long) count.getSingleResult();
+        }
 
         if (systemUsersIds.isEmpty()) {
             return new PageImpl<>(Collections.emptyList(), page, totalCountSystemUsers);

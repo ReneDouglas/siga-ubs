@@ -92,29 +92,32 @@ public class PatientRepositoryCustomImpl implements PatientRepositoryCustom {
         idsQuery.setFirstResult(page.getPageNumber() * page.getPageSize());
         idsQuery.setMaxResults(page.getPageSize());
 
-        TypedQuery<Long> countQuery = em.createQuery("""
-            SELECT COUNT(p.id) FROM Patient p
-            WHERE (:ubsId IS NULL OR p.basicHealthUnit.id = :ubsId)
-                AND (:name IS NULL OR p.name LIKE :name)
-                AND (:phoneNumber IS NULL OR p.phoneNumber = :phoneNumber)
-                AND (:cpf IS NULL OR p.cpf = :cpf)
-                AND (:susNumber IS NULL OR p.susNumber = :susNumber)
-                AND (:addressStreet IS NULL OR p.addressStreet LIKE :addressStreet)
-                AND (:socialSituationRating IS NULL OR p.socialSituationRating = :socialSituationRating)
-                AND (:acsName IS NULL OR p.acsName = :acsName)
-        """, Long.class);
-
-        countQuery.setParameter("ubsId", ubsId);
-        countQuery.setParameter("name", name);
-        countQuery.setParameter("phoneNumber", phoneNumber);
-        countQuery.setParameter("cpf", cpf);
-        countQuery.setParameter("susNumber", susNumber);
-        countQuery.setParameter("addressStreet", addressStreet);
-        countQuery.setParameter("socialSituationRating", socialSituationRating);
-        countQuery.setParameter("acsName", acsName);
-        long totalCount = countQuery.getSingleResult();
-
         var ids = idsQuery.getResultList();
+        long totalCount = ids.size();
+
+        if (ids.size() >= page.getPageSize()) {
+            TypedQuery<Long> countQuery = em.createQuery("""
+                SELECT COUNT(p.id) FROM Patient p
+                WHERE (:ubsId IS NULL OR p.basicHealthUnit.id = :ubsId)
+                    AND (:name IS NULL OR p.name LIKE :name)
+                    AND (:phoneNumber IS NULL OR p.phoneNumber = :phoneNumber)
+                    AND (:cpf IS NULL OR p.cpf = :cpf)
+                    AND (:susNumber IS NULL OR p.susNumber = :susNumber)
+                    AND (:addressStreet IS NULL OR p.addressStreet LIKE :addressStreet)
+                    AND (:socialSituationRating IS NULL OR p.socialSituationRating = :socialSituationRating)
+                    AND (:acsName IS NULL OR p.acsName = :acsName)
+            """, Long.class);
+
+            countQuery.setParameter("ubsId", ubsId);
+            countQuery.setParameter("name", name);
+            countQuery.setParameter("phoneNumber", phoneNumber);
+            countQuery.setParameter("cpf", cpf);
+            countQuery.setParameter("susNumber", susNumber);
+            countQuery.setParameter("addressStreet", addressStreet);
+            countQuery.setParameter("socialSituationRating", socialSituationRating);
+            countQuery.setParameter("acsName", acsName);
+            totalCount = countQuery.getSingleResult();
+        }
 
         if (ids.isEmpty()) {
             return new PageImpl<>(List.of(), page, totalCount);
@@ -159,23 +162,26 @@ public class PatientRepositoryCustomImpl implements PatientRepositoryCustom {
         appointmentsHistoryIdQueryPaginated.setFirstResult(page.getPageNumber() * page.getPageSize());
         appointmentsHistoryIdQueryPaginated.setMaxResults(page.getPageSize());
 
-        TypedQuery<Long> count = em.createQuery("""
-            SELECT
-                  COUNT(a.id)
-            FROM
-                  Appointment a
-            LEFT JOIN a.contemplation c
-            LEFT JOIN a.medicalProcedure mp
-            LEFT JOIN mp.specialty s
-            LEFT JOIN a.patient p
-            WHERE p.id = :id AND (:ubsId IS NULL OR p.basicHealthUnit.id = :ubsId)
-            """, Long.class);
-
-        count.setParameter("id", patient.getId());
-        count.setParameter("ubsId", ubsId);
-        long totalCountAppointmentsHistory = count.getSingleResult();
-
         var appointmentsHistoryIdsPaginated = appointmentsHistoryIdQueryPaginated.getResultList();
+        long totalCountAppointmentsHistory = appointmentsHistoryIdsPaginated.size();
+
+        if (appointmentsHistoryIdsPaginated.size() >= page.getPageSize()) {
+            TypedQuery<Long> count = em.createQuery("""
+                SELECT
+                      COUNT(a.id)
+                FROM
+                      Appointment a
+                LEFT JOIN a.contemplation c
+                LEFT JOIN a.medicalProcedure mp
+                LEFT JOIN mp.specialty s
+                LEFT JOIN a.patient p
+                WHERE p.id = :id AND (:ubsId IS NULL OR p.basicHealthUnit.id = :ubsId)
+                """, Long.class);
+
+            count.setParameter("id", patient.getId());
+            count.setParameter("ubsId", ubsId);
+            totalCountAppointmentsHistory = count.getSingleResult();
+        }
 
         if (appointmentsHistoryIdsPaginated.isEmpty()) {
             return new PageImpl<>(List.of(), page, totalCountAppointmentsHistory);

@@ -221,7 +221,14 @@ class RepositoryPerformanceContractTest {
                     .contains("Ana", "Bruna", "Carla");
             page.getContent().forEach(patient ->
                     assertThat(patient.getBasicHealthUnit().getName()).startsWith("UBS "));
-            assertThat(preparedStatementCount()).isLessThanOrEqualTo(3);
+            // Página incompleta: o total vem do tamanho da página, sem executar COUNT.
+            assertThat(page.getTotalElements()).isEqualTo(3);
+            assertThat(preparedStatementCount()).isEqualTo(2);
+
+            // Última página incompleta: PageImpl soma o offset ao tamanho do conteúdo.
+            var lastPage = patientRepository.findPatientsPaginated(filter, PageRequest.of(1, 2));
+            assertThat(lastPage.getContent()).hasSize(1);
+            assertThat(lastPage.getTotalElements()).isEqualTo(3);
             return null;
         });
     }
