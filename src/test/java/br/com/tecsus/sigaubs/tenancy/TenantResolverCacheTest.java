@@ -76,6 +76,16 @@ class TenantResolverCacheTest {
         assertThat(statistics().getPrepareStatementCount()).isEqualTo(1);
     }
 
+    @Test
+    void naoDeveCachearSlugInexistente() {
+        statistics().clear();
+
+        assertThat(tenantResolverService.findActiveContextBySlug("inexistente")).isEmpty();
+        assertThat(tenantResolverService.findActiveContextBySlug("inexistente")).isEmpty();
+
+        assertThat(statistics().getPrepareStatementCount()).isEqualTo(2);
+    }
+
     private Statistics statistics() {
         return entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
     }
