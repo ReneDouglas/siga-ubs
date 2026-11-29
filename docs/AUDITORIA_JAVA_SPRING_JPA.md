@@ -37,7 +37,7 @@ Os achados de maior impacto são:
 | J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média | Médio |
 | V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média | Baixo |
 | J2 | Hibernate | `IDENTITY` desativa batch de INSERT | Baixa | — |
-| S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa | Baixo |
+| S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa — ✅ corrigido | Baixo |
 | S6 | Spring | Injeção por setter remanescente | Baixa — ◐ parcial | Baixo |
 | S7 | Spring | Cache sem TTL | Baixa — ✅ corrigido | Baixo |
 | V2 | JPA | Transação longa e `clearAutomatically` na rotina | Baixa | Médio |
@@ -110,6 +110,14 @@ Os métodos de repositório customizados (`*RepositoryCustomImpl`) que fazem 2�
 O `spring-retry` 2.0.12 está fixado manualmente (`pom.xml:101`), junto com `spring-aspects` (`pom.xml:106`), que hoje só serve ao retry: não há nenhum `@Aspect` no projeto. O Spring Framework 7.0.5, já presente, oferece `org.springframework.resilience.annotation.@Retryable`, `@EnableResilientMethods` e `org.springframework.core.retry.RetryTemplate`.
 
 **Migração de `ContemplationScheduleV2`:** trocar `@EnableRetry` por `@EnableResilientMethods` e mover o conteúdo do `@Recover` para um `try/catch` no método agendado, porque não existe `@Recover` nativo. Depois, remover as duas dependências. Preservar a semântica atual: 4 tentativas no total (= 3 *retries*), 5 s de intervalo, só `RuntimeException`.
+
+> **Status (29/11/2026): corrigido, com `RetryTemplate` em vez da anotação.** O job usava o `RetrySynchronizationManager` para registrar "Tentativa X de Y" e a mensagem do erro anterior, e o `@Retryable` nativo não oferece equivalente. Por isso a escolha foi o `RetryTemplate` com `RetryListener` (`org.springframework.core.retry`):
+> - saem `@Retryable`, `@Recover`, `@Backoff`, `@EnableRetry` e as dependências `spring-retry` e `spring-aspects`;
+> - o retry deixa de depender de proxy;
+> - o `try/catch` de `RetryException` substitui o `@Recover`;
+> - o intervalo virou a propriedade `schedule.contemplation.retry-delay` (padrão `5s`).
+>
+> O `ContemplationScheduleV2Test` cobre as 4 tentativas, a parada após um sucesso e a numeração dos logs.
 
 ### S6 — Injeção por setter remanescente (Baixa)
 

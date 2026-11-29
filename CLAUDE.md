@@ -40,7 +40,7 @@ Base package: `br.com.tecsus.sigaubs`. Standard Spring MVC layered architecture 
 - **`dtos/`** - Data transfer objects for view/query projections (Java records).
 - **`enums/`** - Domain enumerations (`Priorities`, `AppointmentStatus`, `ProcedureType`, `Roles`, `SocialSituationRating`, etc.).
 - **`security/`** - Spring Security 6 config with form login, BCrypt, role-based auth (`ADMIN`, `SMS`, `ATENDENTE`, `ENFERMEIRO`, `ACS`, `USER`). Max 1 concurrent session per user. URL patterns defined in `UrlPatternConfig`. Authenticated principal accessed via `@AuthenticationPrincipal SystemUserDetails`.
-- **`jobs/`** - Scheduled tasks. `ContemplationScheduleV2` is the **active** contemplation routine (`ContemplationSchedule` is the old/inactive version). Cron configurable via `schedule.cron.contemplation` property (default: daily at midnight). Uses Spring Retry (max 4 attempts, 5s backoff).
+- **`jobs/`** - Scheduled tasks. `ContemplationScheduleV2` is the **active** contemplation routine (`ContemplationSchedule` is the old/inactive version). Cron configurable via `schedule.cron.contemplation` property (default: daily at midnight). Retries via Spring Framework 7 `RetryTemplate` (4 attempts in total, 5s delay configurable via `schedule.contemplation.retry-delay`).
 - **`utils/`** - `ContemplationScheduleStatus` tracks job state globally (static fields). `DefaultValues` holds domain constants (e.g. `QUATRO_MESES = 4`).
 
 **Frontend stack:** JTE + Tailwind CSS + HTMX/JavaScript. Templates in `src/main/jte`, grouped by feature module. Shared layout fragments are in `src/main/jte/fragments`. Controllers return full pages or partial JTE fragments for HTMX-style updates. HTML forms use PUT/DELETE via `spring.mvc.hiddenmethod.filter.enabled=true`.
