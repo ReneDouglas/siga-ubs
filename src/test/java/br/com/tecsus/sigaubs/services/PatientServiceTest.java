@@ -1,5 +1,7 @@
 package br.com.tecsus.sigaubs.services;
 
+import br.com.tecsus.sigaubs.dtos.EntityIdDTO;
+import br.com.tecsus.sigaubs.dtos.PatientCommandDTO;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
 import br.com.tecsus.sigaubs.entities.Patient;
 import br.com.tecsus.sigaubs.enums.Roles;
@@ -38,36 +40,39 @@ class PatientServiceTest {
     private PatientService patientService;
 
     @Test
-    void deveCadastrarPacienteVinculandoUbsDoUsuario() throws Exception {
+    void deveCadastrarPacienteVinculandoUbsDoUsuario() {
         BasicHealthUnit ubs = ubs(1L, "UBS");
-        Patient patient = patient(1L, "Paciente", null);
         var loggedUser = userDetails("atendente", "Atendente", 1L, 1L, "afogados", Roles.ROLE_ATENDENTE);
+        when(authorizationScopeService.resolveAuthorizedBasicHealthUnit(loggedUser, 1L)).thenReturn(1L);
         when(basicHealthUnitService.findSystemUserUBSOptional(1L)).thenReturn(Optional.of(ubs));
-        when(patientRepository.save(patient)).thenReturn(patient);
+        when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var resultado = patientService.registerPatient(patient, loggedUser);
+        var resultado = patientService.registerPatient(command(null, " Paciente "), loggedUser);
 
         assertThat(resultado.sucesso()).isTrue();
         Patient saved = resultado.valor();
+        assertThat(saved.getName()).isEqualTo("Paciente");
         assertThat(saved.getBasicHealthUnit()).isEqualTo(ubs);
         assertThat(saved.getCreationUser()).isEqualTo("Atendente");
         assertThat(saved.getCreationDate()).isNotNull();
     }
 
     @Test
-    void deveAtualizarPacienteComAuditoria() throws Exception {
+    void deveAtualizarPacienteComAuditoria() {
         Patient patient = patient(1L, "Paciente", ubs(1L, "UBS"));
         BasicHealthUnit ubs = ubs(1L, "UBS");
         var loggedUser = userDetails("atendente", "Atendente", 1L, 1L, "afogados", Roles.ROLE_ATENDENTE);
+        when(authorizationScopeService.resolveAuthorizedBasicHealthUnit(loggedUser, 1L)).thenReturn(1L);
         when(basicHealthUnitService.findSystemUserUBSOptional(1L)).thenReturn(Optional.of(ubs));
         when(basicHealthUnitService.findReferenceById(1L)).thenReturn(ubs);
         when(patientRepository.findByIdAndBasicHealthUnit(1L, ubs)).thenReturn(patient);
         when(patientRepository.save(patient)).thenReturn(patient);
 
-        var resultado = patientService.updatePatient(patient, loggedUser);
+        var resultado = patientService.updatePatient(command(1L, "Paciente Atualizado"), loggedUser);
 
         assertThat(resultado.sucesso()).isTrue();
         Patient updated = resultado.valor();
+        assertThat(updated.getName()).isEqualTo("Paciente Atualizado");
         assertThat(updated.getUpdateUser()).isEqualTo("Atendente");
         assertThat(updated.getUpdateDate()).isNotNull();
     }
@@ -100,11 +105,19 @@ class PatientServiceTest {
 
         patientService.findPatientsPage(filter, PageRequest.of(0, 10), loggedUser);
         patientService.findPatientAppointmentsHistoryPage(1L, PageRequest.of(0, 10), loggedUser);
-        patientService.searchNativePatients("maria", 9L);
+        patientService.searchNativePatients("maria", loggedUser);
 
         assertThat(filter.getBasicHealthUnit().getId()).isEqualTo(9L);
         verify(patientRepository).findPatientsPaginated(any(Patient.class), any());
         verify(patientRepository).findPatientAppointmentsHistoryPaginated(any(Patient.class), any());
         verify(patientRepository).searchNativePatientsContainingByUBS("maria", 9L);
+    }
+
+    private PatientCommandDTO command(Long id, String name) {
+        PatientCommandDTO command = new PatientCommandDTO();
+        command.setId(id);
+        command.setName(name);
+        command.setBasicHealthUnit(new EntityIdDTO(1L));
+        return command;
     }
 }

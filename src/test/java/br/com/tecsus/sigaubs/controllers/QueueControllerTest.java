@@ -1,5 +1,6 @@
 package br.com.tecsus.sigaubs.controllers;
 
+import br.com.tecsus.sigaubs.security.ReauthenticationService;
 import br.com.tecsus.sigaubs.dtos.PatientOpenAppointmentDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.Appointment;
@@ -53,6 +54,8 @@ class QueueControllerTest {
     private MedicalSlotService medicalSlotService;
     @Mock
     private ContemplationService contemplationService;
+    @Mock
+    private ReauthenticationService reauthenticationService;
 
     private BasicHealthUnit ubs;
     private Specialty specialty;
@@ -65,7 +68,7 @@ class QueueControllerTest {
         lenient().when(basicHealthUnitService.findAllUBS()).thenReturn(List.of(ubs));
         lenient().when(specialtyService.findSpecialties()).thenReturn(List.of(specialty));
         controller = new QueueController(basicHealthUnitService, specialtyService, appointmentService,
-                medicalSlotService, contemplationService);
+                medicalSlotService, contemplationService, reauthenticationService);
     }
 
     @Test

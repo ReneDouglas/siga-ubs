@@ -6,7 +6,6 @@ import br.com.tecsus.sigaubs.enums.ProcedureType;
 import br.com.tecsus.sigaubs.repositories.ContemplationRepositoryCustom;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -20,7 +19,6 @@ public class ContemplationRepositoryCustomImpl implements ContemplationRepositor
 
     private final EntityManager em;
 
-    @Autowired
     public ContemplationRepositoryCustomImpl(JpaContext jpa) {
         this.em = jpa.getEntityManagerByManagedType(Contemplation.class);
     }

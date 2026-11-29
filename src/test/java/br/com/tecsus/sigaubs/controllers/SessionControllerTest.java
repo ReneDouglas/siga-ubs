@@ -1,5 +1,7 @@
 package br.com.tecsus.sigaubs.controllers;
 
+import br.com.tecsus.sigaubs.security.ReauthenticationService;
+import br.com.tecsus.sigaubs.config.SecurityProperties;
 import br.com.tecsus.sigaubs.dtos.DashboardDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.dtos.UBSDashboardDTO;
@@ -46,6 +48,8 @@ class SessionControllerTest {
     private BasicHealthUnitService basicHealthUnitService;
     @Mock
     private DashboardService dashboardService;
+    @Mock
+    private ReauthenticationService reauthenticationService;
 
     private BasicHealthUnit ubs;
     private SystemRole role;
@@ -57,7 +61,8 @@ class SessionControllerTest {
         ubs = TestDataFactory.ubs(1L, "UBS Afogados");
         role = TestDataFactory.role(2L, Roles.ROLE_ATENDENTE);
         user = TestDataFactory.systemUser(3L, "maria", role);
-        controller = new SessionController(systemUserService, basicHealthUnitService, dashboardService);
+        controller = new SessionController(systemUserService, basicHealthUnitService, dashboardService,
+                reauthenticationService, new SecurityProperties());
     }
 
     @AfterEach

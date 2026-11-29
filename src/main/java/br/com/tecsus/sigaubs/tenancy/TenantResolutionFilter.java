@@ -6,7 +6,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -19,15 +18,10 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     private final TenantResolverService tenantResolverService;
     private final SystemMaintenanceService systemMaintenanceService;
 
-    @Autowired
     public TenantResolutionFilter(TenantResolverService tenantResolverService,
             SystemMaintenanceService systemMaintenanceService) {
         this.tenantResolverService = tenantResolverService;
         this.systemMaintenanceService = systemMaintenanceService;
-    }
-
-    public TenantResolutionFilter(TenantResolverService tenantResolverService) {
-        this(tenantResolverService, null);
     }
 
     @Override
@@ -98,9 +92,7 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             TenantContext tenant) throws ServletException, IOException {
 
-        var globalMaintenance = systemMaintenanceService != null
-                ? systemMaintenanceService.getCurrent()
-                : br.com.tecsus.sigaubs.entities.SystemMaintenance.disabled();
+        var globalMaintenance = systemMaintenanceService.getCurrent();
         String message = globalMaintenance.isEnabled()
                 ? globalMaintenance.getMessage()
                 : tenant.maintenanceMessage();
@@ -114,6 +106,6 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     }
 
     private boolean isGlobalMaintenanceEnabled() {
-        return systemMaintenanceService != null && systemMaintenanceService.isEnabled();
+        return systemMaintenanceService.isEnabled();
     }
 }

@@ -1,5 +1,6 @@
 package br.com.tecsus.sigaubs.services;
 
+import br.com.tecsus.sigaubs.config.SecurityProperties;
 import br.com.tecsus.sigaubs.dtos.SmsUserSearchDTO;
 import br.com.tecsus.sigaubs.entities.SystemRole;
 import br.com.tecsus.sigaubs.entities.SystemUser;
@@ -69,7 +70,8 @@ class AdminSmsUserServiceTest {
     @BeforeEach
     void setUp() {
         service = new AdminSmsUserService(tenantRepository, systemUserRepository, systemRoleRepository,
-                passwordEncoder, transactionTemplate, tenantSessionService);
+                passwordEncoder, transactionTemplate, tenantSessionService,
+                new PasswordPolicyService(new SecurityProperties()));
         tenant = tenant(1L, "afogados");
         smsRole = role(2L, Roles.ROLE_SMS);
         loggedUser = userDetails("root", "Root", null, 1L, "admin", Roles.ROLE_ADMIN);
@@ -86,10 +88,10 @@ class AdminSmsUserServiceTest {
 
     @Test
     void deveCriarUsuarioSmsComTenantContextoAuditoriaERoleSms() {
-        SystemUser user = smsUser(" sms ", " SMS User ", " sms@example.com ", "123", "123", true);
+        SystemUser user = smsUser(" sms ", " SMS User ", " sms@example.com ", "SenhaForte#2026", "SenhaForte#2026", true);
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(systemRoleRepository.findByRole(Roles.ROLE_SMS.toString())).thenReturn(Optional.of(smsRole));
-        when(passwordEncoder.encode("123")).thenReturn("encoded");
+        when(passwordEncoder.encode("SenhaForte#2026")).thenReturn("encoded");
 
         var resultado = service.createSmsUser(1L, user, loggedUser);
 
@@ -115,7 +117,7 @@ class AdminSmsUserServiceTest {
     void deveBloquearCriacaoUsuarioSmsQuandoTenantNaoExiste() {
         when(tenantRepository.findById(99L)).thenReturn(Optional.empty());
 
-        var resultado = service.createSmsUser(99L, smsUser("sms", "SMS", "sms@example.com", "123", "123", true),
+        var resultado = service.createSmsUser(99L, smsUser("sms", "SMS", "sms@example.com", "SenhaForte#2026", "SenhaForte#2026", true),
                 loggedUser);
 
         assertThat(resultado.falhou()).isTrue();
@@ -128,19 +130,19 @@ class AdminSmsUserServiceTest {
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(systemRoleRepository.findByRole(Roles.ROLE_SMS.toString())).thenReturn(Optional.of(smsRole));
 
-        assertThat(service.createSmsUser(1L, smsUser("sms", "SMS", "sms@example.com", "123", "321", true),
+        assertThat(service.createSmsUser(1L, smsUser("sms", "SMS", "sms@example.com", "SenhaForte#2026", "321", true),
                 loggedUser).mensagem()).isEqualTo("As senhas não conferem.");
 
         when(systemRoleRepository.findByRole(Roles.ROLE_SMS.toString())).thenReturn(Optional.empty());
-        assertThat(service.createSmsUser(1L, smsUser("sms", "SMS", "sms@example.com", "123", "123", true),
+        assertThat(service.createSmsUser(1L, smsUser("sms", "SMS", "sms@example.com", "SenhaForte#2026", "SenhaForte#2026", true),
                 loggedUser).mensagem()).isEqualTo("Perfil SMS não cadastrado.");
 
         when(systemRoleRepository.findByRole(Roles.ROLE_SMS.toString())).thenReturn(Optional.of(smsRole));
-        assertThat(service.createSmsUser(1L, smsUser(" ", "SMS", "sms@example.com", "123", "123", true),
+        assertThat(service.createSmsUser(1L, smsUser(" ", "SMS", "sms@example.com", "SenhaForte#2026", "SenhaForte#2026", true),
                 loggedUser).mensagem()).isEqualTo("Login obrigatório.");
-        assertThat(service.createSmsUser(1L, smsUser("sms", " ", "sms@example.com", "123", "123", true),
+        assertThat(service.createSmsUser(1L, smsUser("sms", " ", "sms@example.com", "SenhaForte#2026", "SenhaForte#2026", true),
                 loggedUser).mensagem()).isEqualTo("Nome obrigatório.");
-        assertThat(service.createSmsUser(1L, smsUser("sms", "SMS", " ", "123", "123", true),
+        assertThat(service.createSmsUser(1L, smsUser("sms", "SMS", " ", "SenhaForte#2026", "SenhaForte#2026", true),
                 loggedUser).mensagem()).isEqualTo("E-mail obrigatório.");
         verify(systemUserRepository, never()).save(any());
     }
@@ -150,13 +152,13 @@ class AdminSmsUserServiceTest {
         SystemUser persisted = smsUser("sms", "Antigo", "old@example.com", "old", null, true);
         persisted.setId(10L);
         persisted.setRoles(Set.of(smsRole));
-        SystemUser update = smsUser("ignorado", " Novo ", " novo@example.com ", "nova", "nova", false);
+        SystemUser update = smsUser("ignorado", " Novo ", " novo@example.com ", "NovaSenha#2026", "NovaSenha#2026", false);
         update.setId(10L);
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(tenantRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(tenant));
         when(systemUserRepository.findById(10L)).thenReturn(Optional.of(persisted));
         when(systemUserRepository.countActiveByRole(Roles.ROLE_SMS.toString())).thenReturn(2L);
-        when(passwordEncoder.encode("nova")).thenReturn("encoded-new");
+        when(passwordEncoder.encode("NovaSenha#2026")).thenReturn("encoded-new");
 
         var resultado = service.updateSmsUser(1L, update, loggedUser);
 
@@ -218,7 +220,7 @@ class AdminSmsUserServiceTest {
         assertThat(service.updateSmsUser(1L, update, loggedUser).mensagem()).isEqualTo("E-mail obrigatório.");
 
         update.setEmail("sms@example.com");
-        update.setPassword("nova");
+        update.setPassword("NovaSenha#2026");
         update.setConfirmPassword("diferente");
         assertThat(service.updateSmsUser(1L, update, loggedUser).mensagem()).isEqualTo("As senhas não conferem.");
         verify(systemUserRepository, never()).save(any());

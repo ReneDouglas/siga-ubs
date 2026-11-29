@@ -4,7 +4,6 @@ import br.com.tecsus.sigaubs.entities.MedicalSlot;
 import br.com.tecsus.sigaubs.repositories.MedicalSlotRepositoryCustom;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -16,7 +15,6 @@ public class MedicalSlotRepositoryCustomImpl implements MedicalSlotRepositoryCus
 
     private final EntityManager entityManager;
 
-    @Autowired
     public MedicalSlotRepositoryCustomImpl(JpaContext jpaContext) {
         this.entityManager = jpaContext.getEntityManagerByManagedType(MedicalSlot.class);
     }

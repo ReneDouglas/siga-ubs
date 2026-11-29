@@ -13,7 +13,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -28,17 +27,12 @@ public class PatientService {
     private final BasicHealthUnitService basicHealthUnitService;
     private final AuthorizationScopeService authorizationScopeService;
 
-    @Autowired
     public PatientService(PatientRepository patientRepository,
             BasicHealthUnitService basicHealthUnitService,
             AuthorizationScopeService authorizationScopeService) {
         this.patientRepository = patientRepository;
         this.basicHealthUnitService = basicHealthUnitService;
         this.authorizationScopeService = authorizationScopeService;
-    }
-
-    PatientService(PatientRepository patientRepository, BasicHealthUnitService basicHealthUnitService) {
-        this(patientRepository, basicHealthUnitService, new AuthorizationScopeService());
     }
 
     @Transactional
@@ -89,48 +83,6 @@ public class PatientService {
         persisted.setUpdateUser(loggedUser.getName());
         persisted.setUpdateDate(LocalDateTime.now());
         return ResultadoOperacao.sucesso(patientRepository.save(persisted));
-    }
-
-    @Transactional
-    public ResultadoOperacao<Patient> registerPatient(Patient patient, SystemUserDetails loggedUser) {
-
-        var basicHealthUnitResult = resolvePatientBasicHealthUnit(patient, loggedUser);
-        if (basicHealthUnitResult.falhou()) {
-            return ResultadoOperacao.falha(basicHealthUnitResult.mensagem());
-        }
-
-        patient.setBasicHealthUnit(basicHealthUnitResult.valor());
-        patient.setCreationUser(loggedUser.getName());
-        patient.setCreationDate(LocalDateTime.now());
-
-        return ResultadoOperacao.sucesso(patientRepository.save(patient));
-    }
-
-    @Transactional
-    public ResultadoOperacao<Patient> updatePatient(Patient patient, SystemUserDetails loggedUser) {
-        if (patient.getId() == null) {
-            return ResultadoOperacao.falha("Paciente não informado.");
-        }
-        var persistedResult = findPatientToEdit(patient.getId(), loggedUser);
-        if (persistedResult.falhou()) {
-            return persistedResult;
-        }
-        Patient persisted = persistedResult.valor();
-
-        var basicHealthUnitResult = resolvePatientBasicHealthUnit(patient, loggedUser);
-        if (basicHealthUnitResult.falhou()) {
-            return ResultadoOperacao.falha(basicHealthUnitResult.mensagem());
-        }
-
-        copyEditableFields(patient, persisted);
-        persisted.setBasicHealthUnit(basicHealthUnitResult.valor());
-        persisted.setUpdateUser(loggedUser.getName());
-        persisted.setUpdateDate(LocalDateTime.now());
-        return ResultadoOperacao.sucesso(patientRepository.save(persisted));
-    }
-
-    public List<Patient> searchNativePatients(String terms, Long id) {
-       return patientRepository.searchNativePatientsContainingByUBS(terms, id);
     }
 
     public List<Patient> searchNativePatients(String terms, SystemUserDetails loggedUser) {
@@ -207,27 +159,6 @@ public class PatientService {
         return patientResult;
     }
 
-    private ResultadoOperacao<BasicHealthUnit> resolvePatientBasicHealthUnit(Patient patient,
-            SystemUserDetails loggedUser) {
-        if (canAccessAllBasicHealthUnits(loggedUser)) {
-            Long id = patient.getBasicHealthUnit() != null ? patient.getBasicHealthUnit().getId() : null;
-            if (id == null) {
-                return ResultadoOperacao.falha("UBS obrigatória para cadastrar ou atualizar paciente.");
-            }
-            return basicHealthUnitService.findSystemUserUBSOptional(id)
-                    .map(ResultadoOperacao::sucesso)
-                    .orElseGet(() -> ResultadoOperacao.falha("Nenhuma UBS encontrada para o usuário logado."));
-        }
-
-        Long loggedUserBasicHealthUnitId = loggedUser.getBasicHealthUnitId();
-        if (loggedUserBasicHealthUnitId == null) {
-            return ResultadoOperacao.falha("Usuário sem UBS vinculada.");
-        }
-        return basicHealthUnitService.findSystemUserUBSOptional(loggedUserBasicHealthUnitId)
-                .map(ResultadoOperacao::sucesso)
-                .orElseGet(() -> ResultadoOperacao.falha("Nenhuma UBS encontrada para o usuário logado."));
-    }
-
     private Long getScopedBasicHealthUnitId(SystemUserDetails loggedUser) {
         return canAccessAllBasicHealthUnits(loggedUser) ? null : requireLoggedUserBasicHealthUnitId(loggedUser);
     }
@@ -243,19 +174,6 @@ public class PatientService {
         return loggedUser.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals(Roles.ROLE_ADMIN.toString())
                         || a.getAuthority().equals(Roles.ROLE_SMS.toString()));
-    }
-
-    private void copyEditableFields(Patient source, Patient target) {
-        target.setName(source.getName());
-        target.setGender(source.getGender());
-        target.setBirthDate(source.getBirthDate());
-        target.setSocialSituationRating(source.getSocialSituationRating());
-        target.setPhoneNumber(source.getPhoneNumber());
-        target.setAddressStreet(source.getAddressStreet());
-        target.setAddressNumber(source.getAddressNumber());
-        target.setAddressComplement(source.getAddressComplement());
-        target.setAddressReference(source.getAddressReference());
-        target.setAcsName(source.getAcsName());
     }
 
 }

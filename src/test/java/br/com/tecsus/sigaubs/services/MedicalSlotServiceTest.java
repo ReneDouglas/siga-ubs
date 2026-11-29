@@ -1,9 +1,13 @@
 package br.com.tecsus.sigaubs.services;
 
-import br.com.tecsus.sigaubs.dtos.AvailableMedicalSlotsFormDTO;
+import br.com.tecsus.sigaubs.dtos.EntityIdDTO;
+import br.com.tecsus.sigaubs.dtos.MedicalSlotBatchCommandDTO;
+import br.com.tecsus.sigaubs.dtos.MedicalSlotCommandDTO;
 import br.com.tecsus.sigaubs.entities.MedicalSlot;
 import br.com.tecsus.sigaubs.enums.ProcedureType;
 import br.com.tecsus.sigaubs.enums.Roles;
+import br.com.tecsus.sigaubs.repositories.BasicHealthUnitRepository;
+import br.com.tecsus.sigaubs.repositories.MedicalProcedureRepository;
 import br.com.tecsus.sigaubs.repositories.MedicalSlotRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,17 +37,23 @@ class MedicalSlotServiceTest {
     @Mock
     private MedicalSlotRepository medicalSlotRepository;
 
+    @Mock
+    private BasicHealthUnitRepository basicHealthUnitRepository;
+
+    @Mock
+    private MedicalProcedureRepository medicalProcedureRepository;
+
     @InjectMocks
     private MedicalSlotService medicalSlotService;
 
     @Test
-    void deveRegistrarLoteDeVagasParaMesmaUbs() throws Exception {
+    void deveRegistrarLoteDeVagasParaMesmaUbs() {
         var ubs = ubs(1L, "UBS");
         var procedure = procedure(10L, "Consulta", ProcedureType.CONSULTA, specialty(1L, "Cardiologia"));
-        AvailableMedicalSlotsFormDTO form = new AvailableMedicalSlotsFormDTO();
-        form.setAvailableMedicalSlots(List.of(
-                slot(1L, ubs, procedure, 5, 0),
-                slot(2L, ubs, procedure, 3, 0)));
+        when(basicHealthUnitRepository.findById(1L)).thenReturn(Optional.of(ubs));
+        when(medicalProcedureRepository.findById(10L)).thenReturn(Optional.of(procedure));
+        MedicalSlotBatchCommandDTO form = new MedicalSlotBatchCommandDTO();
+        form.setAvailableMedicalSlots(List.of(row(1L, 10L, 5), row(1L, 10L, 3)));
 
         var resultado = medicalSlotService.registerAvailableMedicalSlotsBatch(
                 form,
@@ -58,11 +69,8 @@ class MedicalSlotServiceTest {
 
     @Test
     void deveBloquearLoteComUbsDistintas() {
-        var procedure = procedure(10L, "Consulta", ProcedureType.CONSULTA, specialty(1L, "Cardiologia"));
-        AvailableMedicalSlotsFormDTO form = new AvailableMedicalSlotsFormDTO();
-        form.setAvailableMedicalSlots(List.of(
-                slot(1L, ubs(1L, "UBS 1"), procedure, 5, 0),
-                slot(2L, ubs(2L, "UBS 2"), procedure, 3, 0)));
+        MedicalSlotBatchCommandDTO form = new MedicalSlotBatchCommandDTO();
+        form.setAvailableMedicalSlots(List.of(row(1L, 10L, 5), row(2L, 10L, 3)));
 
         var resultado = medicalSlotService.registerAvailableMedicalSlotsBatch(
                 form,
@@ -126,5 +134,14 @@ class MedicalSlotServiceTest {
                 medicalSlot.getMedicalProcedure(), medicalSlot.getBasicHealthUnit());
         verify(medicalSlotRepository).findAvailableSlotsByMedicalProcedureAndUBS(10L, 1L);
         verify(medicalSlotRepository).findAllAvailableSlotsByReferenceMonth(any(), any());
+    }
+
+    private MedicalSlotCommandDTO row(Long ubsId, Long procedureId, int totalSlots) {
+        MedicalSlotCommandDTO row = new MedicalSlotCommandDTO();
+        row.setBasicHealthUnit(new EntityIdDTO(ubsId));
+        row.setMedicalProcedure(new EntityIdDTO(procedureId));
+        row.setTotalSlots(totalSlots);
+        row.setReferenceMonth(YearMonth.now());
+        return row;
     }
 }

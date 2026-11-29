@@ -3,7 +3,6 @@ package br.com.tecsus.sigaubs.jobs;
 import br.com.tecsus.sigaubs.services.ContemplationScheduleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
 import org.springframework.retry.annotation.Retryable;
@@ -21,7 +20,6 @@ public class ContemplationScheduleV2 {
     private static final int MAX_ATTEMPTS = 4;
     private static final long RETRY_BACKOFF_MILLIS = 5_000L;
 
-    @Autowired
     public ContemplationScheduleV2(
             ContemplationScheduleService contemplationScheduleService) {
         this.contemplationScheduleService = contemplationScheduleService;

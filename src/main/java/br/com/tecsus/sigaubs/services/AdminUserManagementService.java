@@ -10,7 +10,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -25,7 +24,6 @@ public class AdminUserManagementService {
     private final TenantSessionService tenantSessionService;
     private final PasswordPolicyService passwordPolicyService;
 
-    @Autowired
     public AdminUserManagementService(SystemAdminRepository systemAdminRepository,
             PasswordEncoder passwordEncoder,
             TenantSessionService tenantSessionService,
@@ -34,12 +32,6 @@ public class AdminUserManagementService {
         this.passwordEncoder = passwordEncoder;
         this.tenantSessionService = tenantSessionService;
         this.passwordPolicyService = passwordPolicyService;
-    }
-
-    AdminUserManagementService(SystemAdminRepository systemAdminRepository,
-            PasswordEncoder passwordEncoder,
-            TenantSessionService tenantSessionService) {
-        this(systemAdminRepository, passwordEncoder, tenantSessionService, null);
     }
 
     @Transactional
@@ -80,7 +72,7 @@ public class AdminUserManagementService {
         if (systemAdminRepository.existsByUsername(username)) {
             return ResultadoOperacao.falha("Já existe um administrador com esse login.");
         }
-        var passwordResult = validatePassword(admin.getPassword(), admin.getConfirmPassword(), true);
+        var passwordResult = passwordPolicyService.validate(admin.getPassword(), admin.getConfirmPassword(), true);
         if (passwordResult.falhou()) {
             return passwordResult;
         }
@@ -119,7 +111,7 @@ public class AdminUserManagementService {
 
         boolean passwordChanged = hasText(admin.getPassword());
         if (passwordChanged) {
-            var passwordResult = validatePassword(admin.getPassword(), admin.getConfirmPassword(), false);
+            var passwordResult = passwordPolicyService.validate(admin.getPassword(), admin.getConfirmPassword(), false);
             if (passwordResult.falhou()) {
                 return passwordResult;
             }
@@ -190,19 +182,6 @@ public class AdminUserManagementService {
         if (Boolean.TRUE.equals(admin.getActive())
                 && systemAdminRepository.findAllActiveForUpdate().size() <= 1) {
             return ResultadoOperacao.falha("Não é possível desativar o último administrador ativo.");
-        }
-        return ResultadoOperacao.sucessoSemValor();
-    }
-
-    private ResultadoOperacao<Void> validatePassword(String password, String confirmation, boolean required) {
-        if (passwordPolicyService != null) {
-            return passwordPolicyService.validate(password, confirmation, required);
-        }
-        if (!required && !hasText(password)) {
-            return ResultadoOperacao.sucessoSemValor();
-        }
-        if (!hasText(password) || !Objects.equals(password, confirmation)) {
-            return ResultadoOperacao.falha("As senhas não conferem.");
         }
         return ResultadoOperacao.sucessoSemValor();
     }

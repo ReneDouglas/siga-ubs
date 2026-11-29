@@ -75,28 +75,6 @@ public class BasicHealthUnitService {
 
     @CacheEvict(value = "ubs", allEntries = true)
     @Transactional
-    public ResultadoOperacao<Void> registerBasicHealthUnit(BasicHealthUnit basicHealthUnit,
-            SystemUserDetails loggedUser) {
-
-        basicHealthUnit.setCreationDate(LocalDateTime.now());
-        basicHealthUnit.setCreationUser(loggedUser.getLoginUsername());
-        basicHealthUnitRepository.save(basicHealthUnit);
-        return ResultadoOperacao.sucessoSemValor();
-    }
-
-    @CacheEvict(value = "ubs", allEntries = true)
-    @Transactional
-    public ResultadoOperacao<Void> updateBasicHealthUnit(BasicHealthUnit basicHealthUnit,
-            SystemUserDetails loggedUser) {
-
-        basicHealthUnit.setUpdateUser(loggedUser.getLoginUsername());
-        basicHealthUnit.setUpdateDate(LocalDateTime.now());
-        basicHealthUnitRepository.save(basicHealthUnit);
-        return ResultadoOperacao.sucessoSemValor();
-    }
-
-    @CacheEvict(value = "ubs", allEntries = true)
-    @Transactional
     public ResultadoOperacao<Void> registerBasicHealthUnit(
             BasicHealthUnitCommandDTO command, SystemUserDetails loggedUser) {
         BasicHealthUnit basicHealthUnit = new BasicHealthUnit();

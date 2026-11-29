@@ -1,5 +1,6 @@
 package br.com.tecsus.sigaubs.services;
 
+import br.com.tecsus.sigaubs.dtos.BasicHealthUnitCommandDTO;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.enums.Roles;
@@ -23,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -56,19 +56,28 @@ class BasicHealthUnitServiceTest {
     }
 
     @Test
-    void deveCadastrarEAtualizarUbsComAuditoria() throws Exception {
+    void deveCadastrarEAtualizarUbsComAuditoria() {
         var loggedUser = userDetails("admin", "Admin", null, 1L, "afogados", Roles.ROLE_SMS);
+        BasicHealthUnitCommandDTO command = new BasicHealthUnitCommandDTO();
+        command.setName(" UBS ");
+        command.setNeighborhood(" Centro ");
+
+        assertThat(service.registerBasicHealthUnit(command, loggedUser).sucesso()).isTrue();
+        ArgumentCaptor<BasicHealthUnit> captor = ArgumentCaptor.forClass(BasicHealthUnit.class);
+        verify(basicHealthUnitRepository).save(captor.capture());
+        BasicHealthUnit created = captor.getValue();
+        assertThat(created.getName()).isEqualTo("UBS");
+        assertThat(created.getCreationUser()).isEqualTo("admin");
+        assertThat(created.getCreationDate()).isNotNull();
+
         BasicHealthUnit ubs = ubs(1L, "UBS");
-
-        service.registerBasicHealthUnit(ubs, loggedUser);
-        assertThat(ubs.getCreationUser()).isEqualTo("admin");
-        assertThat(ubs.getCreationDate()).isNotNull();
-        verify(basicHealthUnitRepository).save(ubs);
-
-        service.updateBasicHealthUnit(ubs, loggedUser);
+        when(basicHealthUnitRepository.findById(1L)).thenReturn(Optional.of(ubs));
+        command.setId(1L);
+        assertThat(service.updateBasicHealthUnit(command, loggedUser).sucesso()).isTrue();
+        assertThat(ubs.getNeighborhood()).isEqualTo("Centro");
         assertThat(ubs.getUpdateUser()).isEqualTo("admin");
         assertThat(ubs.getUpdateDate()).isNotNull();
-        verify(basicHealthUnitRepository, times(2)).save(ubs);
+        verify(basicHealthUnitRepository).save(ubs);
     }
 
     @Test

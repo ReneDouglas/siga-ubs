@@ -15,7 +15,6 @@ import br.com.tecsus.sigaubs.utils.PaginationPolicy;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -40,7 +39,6 @@ public class PatientController {
     private final PatientService patientService;
     private final BasicHealthUnitService basicHealthUnitService;
 
-    @Autowired
     public PatientController(PatientService patientService, BasicHealthUnitService basicHealthUnitService) {
         this.patientService = patientService;
         this.basicHealthUnitService = basicHealthUnitService;

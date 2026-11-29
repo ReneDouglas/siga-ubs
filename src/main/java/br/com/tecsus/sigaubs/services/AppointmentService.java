@@ -11,7 +11,6 @@ import br.com.tecsus.sigaubs.enums.ProcedureType;
 import br.com.tecsus.sigaubs.repositories.*;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import br.com.tecsus.sigaubs.security.AuthorizationScopeService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,7 +29,6 @@ public class AppointmentService {
     private final PatientService patientService;
     private final AuthorizationScopeService authorizationScopeService;
 
-    @Autowired
     public AppointmentService(AppointmentRepository appointmentRepository,
             MedicalProcedureRepository medicalProcedureRepository,
             AppointmentStatusHistoryService appointmentStatusHistoryService,
@@ -41,13 +39,6 @@ public class AppointmentService {
         this.appointmentStatusHistoryService = appointmentStatusHistoryService;
         this.patientService = patientService;
         this.authorizationScopeService = authorizationScopeService;
-    }
-
-    AppointmentService(AppointmentRepository appointmentRepository,
-            MedicalProcedureRepository medicalProcedureRepository,
-            AppointmentStatusHistoryService appointmentStatusHistoryService) {
-        this(appointmentRepository, medicalProcedureRepository, appointmentStatusHistoryService, null,
-                new AuthorizationScopeService());
     }
 
     public List<MedicalProcedure> findBySpecialtyIdAndProcedureType(Long specialtyId, ProcedureType procedureType) {
@@ -63,9 +54,6 @@ public class AppointmentService {
     @Transactional
     public ResultadoOperacao<Void> registerAppointment(
             AppointmentCommandDTO command, SystemUserDetails loggedUser) {
-        if (patientService == null) {
-            return ResultadoOperacao.falha("Serviço de paciente indisponível.");
-        }
         var patientResult = patientService.findPatientToEdit(command.getPatient().getId(), loggedUser);
         if (patientResult.falhou()) {
             return ResultadoOperacao.falha("Paciente não encontrado no escopo autorizado.");
@@ -83,30 +71,6 @@ public class AppointmentService {
         appointment.setMedicalProcedure(medicalProcedure);
         appointment.setPriority(command.getPriority());
         appointment.setObservation(command.getObservation() == null ? null : command.getObservation().trim());
-        return persistNewAppointment(appointment, loggedUser);
-    }
-
-    @Transactional
-    public ResultadoOperacao<Void> registerAppointment(Appointment appointment, SystemUserDetails loggedUser) {
-        if (appointment == null
-                || appointment.getPatient() == null
-                || appointment.getPatient().getId() == null
-                || appointment.getMedicalProcedure() == null
-                || appointment.getMedicalProcedure().getId() == null) {
-            return ResultadoOperacao.falha("Dados da marcação incompletos.");
-        }
-        if (patientService != null) {
-            var patientResult = patientService.findPatientToEdit(appointment.getPatient().getId(), loggedUser);
-            if (patientResult.falhou()) {
-                return ResultadoOperacao.falha("Paciente não encontrado no escopo autorizado.");
-            }
-            appointment.setPatient(patientResult.valor());
-            var procedure = medicalProcedureRepository.findById(appointment.getMedicalProcedure().getId()).orElse(null);
-            if (procedure == null) {
-                return ResultadoOperacao.falha("Procedimento não encontrado.");
-            }
-            appointment.setMedicalProcedure(procedure);
-        }
         return persistNewAppointment(appointment, loggedUser);
     }
 

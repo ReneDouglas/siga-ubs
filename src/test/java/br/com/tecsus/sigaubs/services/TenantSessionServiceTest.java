@@ -89,7 +89,7 @@ class TenantSessionServiceTest {
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
-        TenantSessionService service = new TenantSessionService(registry, repository, null);
+        TenantSessionService service = new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
         String olderManagementId = "10000000-0000-0000-0000-000000000001";
         String currentManagementId = "10000000-0000-0000-0000-000000000002";
         Session older = session(
@@ -124,7 +124,7 @@ class TenantSessionServiceTest {
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
         TenantSessionService service =
-                new TenantSessionService(registry, repository, null);
+                new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
         Session legacySession = session(
                 "legacy",
                 "10000000-0000-0000-0000-000000000003",
@@ -143,12 +143,12 @@ class TenantSessionServiceTest {
     }
 
     @Test
-    void deveRevogarPorChavesEstaveisETratarRepositorioIndisponivel() {
+    void deveRevogarPorChavesEstaveis() {
         SessionRegistry registry = mock(SessionRegistry.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
-        TenantSessionService service = new TenantSessionService(registry, repository, null);
+        TenantSessionService service = new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
         when(repository.findByPrincipalName("tenant:1:user:10"))
                 .thenReturn(Map.of("tenant-session", mock(Session.class)));
         when(repository.findByPrincipalName("admin:30"))
@@ -160,12 +160,6 @@ class TenantSessionServiceTest {
 
         verify(repository).deleteById("tenant-session");
         verify(repository).deleteById("admin-session");
-
-        TenantSessionService localOnly = new TenantSessionService(registry);
-        assertThat(localOnly.listSessions("principal", "session")).isEmpty();
-        assertThat(localOnly.revokeSessionForPrincipal(
-                "principal", "10000000-0000-0000-0000-000000000001")).isFalse();
-        localOnly.expireAdminUserSessions(30L);
     }
 
     @Test
@@ -175,7 +169,7 @@ class TenantSessionServiceTest {
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
         TenantSessionService service =
-                new TenantSessionService(registry, repository, null);
+                new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
         SystemUserDetails sms = smsUser(10L, 1L);
         String ownManagementId =
                 "10000000-0000-0000-0000-000000000010";

@@ -24,7 +24,6 @@ public class SystemUserRepositoryImpl implements SystemUserRepositoryCustom {
     private final EntityManager em;
     private ValidationUtils validationUtils;
 
-    @Autowired
     public SystemUserRepositoryImpl(JpaContext jpaContext) {
         this.em = jpaContext.getEntityManagerByManagedType(SystemUser.class);
     }

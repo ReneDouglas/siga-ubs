@@ -9,7 +9,6 @@ import br.com.tecsus.sigaubs.tenancy.TenantSessionValidationFilter;
 import br.com.tecsus.sigaubs.security.SessionAbsoluteTimeoutFilter;
 import br.com.tecsus.sigaubs.security.RoleAwareAuthenticationSuccessHandler;
 import br.com.tecsus.sigaubs.config.SecurityProperties;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -56,7 +55,6 @@ public class WebSecurityConfig {
     private final SessionAbsoluteTimeoutFilter sessionAbsoluteTimeoutFilter;
     private final SecurityProperties securityProperties;
 
-    @Autowired
     public WebSecurityConfig(TenantResolutionFilter tenantResolutionFilter,
             TenantSessionValidationFilter tenantSessionValidationFilter,
             TenantResolverService tenantResolverService,

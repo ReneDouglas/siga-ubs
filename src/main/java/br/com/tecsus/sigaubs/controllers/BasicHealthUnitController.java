@@ -10,7 +10,6 @@ import br.com.tecsus.sigaubs.services.SystemUserService;
 import br.com.tecsus.sigaubs.utils.AutocompletePolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,7 +34,6 @@ public class BasicHealthUnitController {
     private final SystemUserService systemUserService;
     private final SpecialtyService specialtyService;
 
-    @Autowired
     public BasicHealthUnitController(BasicHealthUnitService basicHealthUnitService,
                                      SystemUserService systemUserService,
                                      SpecialtyService specialtyService) {

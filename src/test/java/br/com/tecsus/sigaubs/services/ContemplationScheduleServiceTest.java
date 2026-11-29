@@ -248,8 +248,16 @@ class ContemplationScheduleServiceTest {
             AppointmentStatusHistoryService historyService,
             TenantResolverService tenantResolverService,
             TransactionTemplate transactionTemplate) {
+        ContemplationJobExecutionService executionService = mock(ContemplationJobExecutionService.class);
+        when(executionService.tryStart(any(), any(), any())).thenAnswer(invocation -> Optional.of(
+                new ContemplationJobExecutionService.Lease(
+                        invocation.getArgument(0),
+                        invocation.getArgument(1),
+                        "10000000-0000-0000-0000-000000000001")));
+        when(executionService.newRenewalSchedule())
+                .thenReturn(new ContemplationJobExecutionService.RenewalSchedule(java.time.Duration.ofMinutes(10)));
         return new ContemplationScheduleService(medicalSlotService, appointmentService, contemplationService,
-                historyService, tenantResolverService, transactionTemplate);
+                historyService, tenantResolverService, transactionTemplate, executionService);
     }
 
     private TransactionTemplate transactionTemplate() {

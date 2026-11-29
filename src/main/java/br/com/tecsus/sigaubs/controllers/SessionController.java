@@ -17,7 +17,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -45,7 +44,6 @@ public class SessionController {
     private final ReauthenticationService reauthenticationService;
     private final SecurityProperties securityProperties;
 
-    @Autowired
     public SessionController(SystemUserService systemUserService, BasicHealthUnitService basicHealthUnitService,
             DashboardService dashboardService,
             ReauthenticationService reauthenticationService,
@@ -55,16 +53,6 @@ public class SessionController {
         this.dashboardService = dashboardService;
         this.reauthenticationService = reauthenticationService;
         this.securityProperties = securityProperties;
-    }
-
-    SessionController(SystemUserService systemUserService, BasicHealthUnitService basicHealthUnitService,
-            DashboardService dashboardService) {
-        this(
-                systemUserService,
-                basicHealthUnitService,
-                dashboardService,
-                null,
-                new SecurityProperties());
     }
 
     @GetMapping("/")
@@ -294,9 +282,6 @@ public class SessionController {
             }
             boolean isValid = systemUserService.validateSystemUserByPassword(password, loggedUser);
             if (isValid) {
-                if (reauthenticationService == null) {
-                    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
-                }
                 reauthenticationService.issue(session, loggedUser, action, objectId);
                 return ResponseEntity.ok().build();
             } else {

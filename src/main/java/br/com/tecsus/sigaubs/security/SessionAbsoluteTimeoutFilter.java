@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -22,12 +21,7 @@ public class SessionAbsoluteTimeoutFilter extends OncePerRequestFilter {
     private final SecurityProperties properties;
     private final Clock clock;
 
-    @Autowired
-    public SessionAbsoluteTimeoutFilter(SecurityProperties properties) {
-        this(properties, Clock.systemUTC());
-    }
-
-    SessionAbsoluteTimeoutFilter(SecurityProperties properties, Clock clock) {
+    public SessionAbsoluteTimeoutFilter(SecurityProperties properties, Clock clock) {
         this.properties = properties;
         this.clock = clock;
     }

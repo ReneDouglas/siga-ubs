@@ -3,7 +3,6 @@ package br.com.tecsus.sigaubs.security;
 import br.com.tecsus.sigaubs.config.SecurityProperties;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.Serializable;
@@ -21,12 +20,7 @@ public class ReauthenticationService {
     private final SecurityProperties properties;
     private final Clock clock;
 
-    @Autowired
-    public ReauthenticationService(SecurityProperties properties) {
-        this(properties, Clock.systemUTC());
-    }
-
-    ReauthenticationService(SecurityProperties properties, Clock clock) {
+    public ReauthenticationService(SecurityProperties properties, Clock clock) {
         this.properties = properties;
         this.clock = clock;
     }

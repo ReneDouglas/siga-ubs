@@ -8,7 +8,8 @@ class TenantResolverServiceTest {
 
     private final TenantResolverService tenantResolverService = new TenantResolverService(
             null,
-            "sigaubs.com.br");
+            "sigaubs.com.br",
+            "admin");
 
     @Test
     void deveResolverTenantPeloSubdominioDeProducao() {

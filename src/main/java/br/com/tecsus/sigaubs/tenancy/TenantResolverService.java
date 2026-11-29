@@ -4,7 +4,6 @@ import br.com.tecsus.sigaubs.config.CacheNames;
 import br.com.tecsus.sigaubs.entities.Tenant;
 import br.com.tecsus.sigaubs.enums.TenantStatus;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -21,17 +20,12 @@ public class TenantResolverService {
     private final String baseDomain;
     private final String adminSubdomain;
 
-    @Autowired
     public TenantResolverService(TenantRepository tenantRepository,
             @Value("${sigaubs.tenancy.base-domain:sigaubs.com.br}") String baseDomain,
             @Value("${sigaubs.tenancy.admin-subdomain:admin}") String adminSubdomain) {
         this.tenantRepository = tenantRepository;
         this.baseDomain = normalizeHost(baseDomain);
         this.adminSubdomain = normalizeSlug(adminSubdomain);
-    }
-
-    public TenantResolverService(TenantRepository tenantRepository, String baseDomain) {
-        this(tenantRepository, baseDomain, "admin");
     }
 
     @Transactional(readOnly = true)

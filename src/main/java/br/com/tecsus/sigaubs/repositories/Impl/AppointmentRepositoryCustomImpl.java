@@ -7,7 +7,6 @@ import br.com.tecsus.sigaubs.repositories.AppointmentRepositoryCustom;
 import br.com.tecsus.sigaubs.services.QueuePriorityPolicy;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -20,7 +19,6 @@ public class AppointmentRepositoryCustomImpl implements AppointmentRepositoryCus
 
     private final EntityManager entityManager;
 
-    @Autowired
     public AppointmentRepositoryCustomImpl(JpaContext jpaContext) {
         this.entityManager = jpaContext.getEntityManagerByManagedType(Appointment.class);
     }

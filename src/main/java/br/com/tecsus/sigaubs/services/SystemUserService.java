@@ -17,7 +17,6 @@ import br.com.tecsus.sigaubs.tenancy.TenantContext;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -55,7 +54,6 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
             Roles.ROLE_ENFERMEIRO.toString(),
             Roles.ROLE_ACS.toString());
 
-    @Autowired
     public SystemUserService(SystemUserRepository systemUserRepository,
             SystemRoleRepository systemRoleRepository,
             SystemAdminRepository systemAdminRepository,
@@ -227,7 +225,7 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
         persisted.setUpdateUser(loggedUser.getLoginUsername());
         persisted.setUpdateDate(LocalDateTime.now());
         systemUserRepository.save(persisted);
-        if (securityStateChanged && tenantSessionService != null) {
+        if (securityStateChanged) {
             tenantSessionService.expireTenantUserSessions(
                     TenantContextHolder.getRequiredTenantId(), persisted.getId());
         }
@@ -245,10 +243,8 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
             return ResultadoOperacao.falha("Usuário não encontrado ou fora da hierarquia permitida.");
         }
         systemUserRepository.delete(persisted);
-        if (tenantSessionService != null) {
-            tenantSessionService.expireTenantUserSessions(
-                    TenantContextHolder.getRequiredTenantId(), persisted.getId());
-        }
+        tenantSessionService.expireTenantUserSessions(
+                TenantContextHolder.getRequiredTenantId(), persisted.getId());
         return ResultadoOperacao.sucessoSemValor();
     }
 
@@ -298,11 +294,9 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
 
     public void updateBasicHealthUnitSystemUsers(List<SystemUser> systemUsers) {
         systemUserRepository.saveAll(systemUsers);
-        if (tenantSessionService != null) {
-            Long tenantId = TenantContextHolder.getRequiredTenantId();
-            systemUsers.forEach(user ->
-                    tenantSessionService.expireTenantUserSessions(tenantId, user.getId()));
-        }
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        systemUsers.forEach(user ->
+                tenantSessionService.expireTenantUserSessions(tenantId, user.getId()));
     }
 
     @Transactional(readOnly = true)

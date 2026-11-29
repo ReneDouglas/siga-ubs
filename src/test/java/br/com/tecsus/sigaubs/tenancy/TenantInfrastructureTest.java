@@ -1,5 +1,6 @@
 package br.com.tecsus.sigaubs.tenancy;
 
+import br.com.tecsus.sigaubs.services.SystemMaintenanceService;
 import br.com.tecsus.sigaubs.entities.Tenant;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
@@ -59,7 +60,7 @@ class TenantInfrastructureTest {
     @Test
     void deveBuscarApenasTenantAtivoPorSlugNormalizado() {
         TenantRepository repository = mock(TenantRepository.class);
-        TenantResolverService resolver = new TenantResolverService(repository, "sigaubs.com.br");
+        TenantResolverService resolver = new TenantResolverService(repository, "sigaubs.com.br", "admin");
         Tenant afogados = tenant(1L, "afogados");
         when(repository.findBySlugAndStatus("afogados", "ACTIVE")).thenReturn(Optional.of(afogados));
 
@@ -76,7 +77,7 @@ class TenantInfrastructureTest {
                 .thenReturn(new TenantResolverService.SlugResolution(Optional.of("afogados"), false));
         when(resolver.findActiveContextBySlug("afogados")).thenReturn(Optional.of(new TenantContext(1L, "afogados")));
 
-        TenantResolutionFilter filter = new TenantResolutionFilter(resolver);
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, mock(SystemMaintenanceService.class));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.addHeader("Host", "afogados.localhost");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -95,7 +96,7 @@ class TenantInfrastructureTest {
                 .thenReturn(new TenantResolverService.SlugResolution(Optional.of("inexistente"), false));
         when(resolver.findActiveContextBySlug("inexistente")).thenReturn(Optional.empty());
 
-        TenantResolutionFilter filter = new TenantResolutionFilter(resolver);
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, mock(SystemMaintenanceService.class));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.addHeader("Host", "inexistente.localhost");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -123,7 +124,7 @@ class TenantInfrastructureTest {
         when(resolver.resolveSlug("caruaru", "afogados.localhost"))
                 .thenReturn(new TenantResolverService.SlugResolution(Optional.empty(), true));
 
-        TenantResolutionFilter filter = new TenantResolutionFilter(resolver);
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, mock(SystemMaintenanceService.class));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/css/app.css");
         request.addHeader("Host", "localhost");
         MockHttpServletResponse response = new MockHttpServletResponse();

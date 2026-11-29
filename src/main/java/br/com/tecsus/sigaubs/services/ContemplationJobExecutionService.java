@@ -3,7 +3,6 @@ package br.com.tecsus.sigaubs.services;
 import br.com.tecsus.sigaubs.entities.ContemplationJobExecution;
 import br.com.tecsus.sigaubs.enums.ContemplationJobStatus;
 import br.com.tecsus.sigaubs.repositories.ContemplationJobExecutionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -12,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -20,31 +18,18 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class ContemplationJobExecutionService {
 
-    private static final Duration DEFAULT_LEASE_DURATION = Duration.ofMinutes(30);
     private static final Duration MINIMUM_LEASE_DURATION = Duration.ofMinutes(1);
     private static final Duration MAXIMUM_LEASE_DURATION = Duration.ofHours(24);
     private static final int LEASE_RENEWAL_DIVISOR = 3;
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
 
     private final ContemplationJobExecutionRepository repository;
     private final Duration leaseDuration;
     private final Duration renewalInterval;
     private final Clock clock;
 
-    @Autowired
     public ContemplationJobExecutionService(
             ContemplationJobExecutionRepository repository,
             @Value("${sigaubs.contemplation.job.lease-duration:30m}")
-            Duration leaseDuration) {
-        this(repository, leaseDuration, Clock.system(BUSINESS_ZONE));
-    }
-
-    ContemplationJobExecutionService(ContemplationJobExecutionRepository repository) {
-        this(repository, DEFAULT_LEASE_DURATION, Clock.system(BUSINESS_ZONE));
-    }
-
-    ContemplationJobExecutionService(
-            ContemplationJobExecutionRepository repository,
             Duration leaseDuration,
             Clock clock) {
         if (leaseDuration.compareTo(MINIMUM_LEASE_DURATION) < 0

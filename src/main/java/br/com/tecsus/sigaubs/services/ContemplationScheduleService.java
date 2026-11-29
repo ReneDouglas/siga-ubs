@@ -10,7 +10,6 @@ import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import br.com.tecsus.sigaubs.tenancy.TenantResolverService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,8 +30,6 @@ public class ContemplationScheduleService {
 
     private static final int NEXT_PATIENT = 1;
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
-    private static final Runnable NO_OP_HEARTBEAT = () -> {
-    };
 
     private final MedicalSlotService medicalSlotService;
     private final AppointmentService appointmentService;
@@ -42,7 +39,6 @@ public class ContemplationScheduleService {
     private final TransactionTemplate transactionTemplate;
     private final ContemplationJobExecutionService executionService;
 
-    @Autowired
     public ContemplationScheduleService(MedicalSlotService medicalSlotService,
             AppointmentService appointmentService,
             ContemplationService contemplationService,
@@ -59,16 +55,6 @@ public class ContemplationScheduleService {
         this.executionService = executionService;
     }
 
-    ContemplationScheduleService(MedicalSlotService medicalSlotService,
-            AppointmentService appointmentService,
-            ContemplationService contemplationService,
-            AppointmentStatusHistoryService appointmentStatusHistoryService,
-            TenantResolverService tenantResolverService,
-            TransactionTemplate transactionTemplate) {
-        this(medicalSlotService, appointmentService, contemplationService,
-                appointmentStatusHistoryService, tenantResolverService, transactionTemplate, null);
-    }
-
     public void executeContemplation() {
         var tenants = tenantResolverService.findActiveTenants();
         LocalDate executionDate = LocalDate.now(BUSINESS_ZONE);
@@ -83,30 +69,22 @@ public class ContemplationScheduleService {
         RuntimeException firstFailure = null;
 
         for (var tenant : tenants) {
-            ContemplationJobExecutionService.Lease lease = null;
-            if (executionService != null) {
-                var acquiredLease =
-                        executionService.tryStart(tenant.getId(), executionKey, windowStart);
-                if (acquiredLease.isEmpty()) {
-                    log.info("Rotina já adquirida ou concluída para tenant_id={}.", tenant.getId());
-                    continue;
-                }
-                lease = acquiredLease.get();
+            var acquiredLease =
+                    executionService.tryStart(tenant.getId(), executionKey, windowStart);
+            if (acquiredLease.isEmpty()) {
+                log.info("Rotina já adquirida ou concluída para tenant_id={}.", tenant.getId());
+                continue;
             }
-            ContemplationJobExecutionService.Lease currentLease = lease;
-            Runnable heartbeat = heartbeatFor(currentLease);
+            ContemplationJobExecutionService.Lease lease = acquiredLease.get();
+            Runnable heartbeat = heartbeatFor(lease);
             TenantContextHolder.setTenant(tenant.getId(), tenant.getSlug());
             try {
                 transactionTemplate.executeWithoutResult(
                         status -> executeContemplationForCurrentTenant(heartbeat));
                 heartbeat.run();
-                if (currentLease != null) {
-                    executionService.complete(currentLease);
-                }
+                executionService.complete(lease);
             } catch (RuntimeException e) {
-                if (currentLease != null) {
-                    executionService.fail(currentLease);
-                }
+                executionService.fail(lease);
                 log.error("Erro na rotina de contemplação para tenant_id={} [{}].",
                         tenant.getId(), e.getClass().getSimpleName());
                 if (firstFailure == null) {
@@ -123,9 +101,6 @@ public class ContemplationScheduleService {
     }
 
     private Runnable heartbeatFor(ContemplationJobExecutionService.Lease lease) {
-        if (executionService == null || lease == null) {
-            return NO_OP_HEARTBEAT;
-        }
         var renewalSchedule = executionService.newRenewalSchedule();
         return () -> {
             if (renewalSchedule.claimIfDue()) {

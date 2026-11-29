@@ -10,7 +10,6 @@ import br.com.tecsus.sigaubs.services.SpecialtyService;
 import br.com.tecsus.sigaubs.utils.PaginationPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -35,7 +34,6 @@ public class ContemplationController {
     private final BasicHealthUnitService basicHealthUnitService;
     private final SpecialtyService specialtyService;
 
-    @Autowired
     public ContemplationController(BasicHealthUnitService basicHealthUnitService, SpecialtyService specialtyService, ContemplationService contemplationService) {
         this.contemplationService = contemplationService;
         this.basicHealthUnitService = basicHealthUnitService;

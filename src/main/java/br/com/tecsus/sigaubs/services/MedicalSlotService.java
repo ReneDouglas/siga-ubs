@@ -1,6 +1,5 @@
 package br.com.tecsus.sigaubs.services;
 
-import br.com.tecsus.sigaubs.dtos.AvailableMedicalSlotsFormDTO;
 import br.com.tecsus.sigaubs.dtos.MedicalSlotBatchCommandDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.MedicalSlot;
@@ -16,7 +15,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -35,17 +33,12 @@ public class MedicalSlotService {
     private final BasicHealthUnitRepository basicHealthUnitRepository;
     private final MedicalProcedureRepository medicalProcedureRepository;
 
-    @Autowired
     public MedicalSlotService(MedicalSlotRepository medicalSlotRepository,
             BasicHealthUnitRepository basicHealthUnitRepository,
             MedicalProcedureRepository medicalProcedureRepository) {
         this.medicalSlotRepository = medicalSlotRepository;
         this.basicHealthUnitRepository = basicHealthUnitRepository;
         this.medicalProcedureRepository = medicalProcedureRepository;
-    }
-
-    MedicalSlotService(MedicalSlotRepository medicalSlotRepository) {
-        this(medicalSlotRepository, null, null);
     }
 
     @Transactional
@@ -99,37 +92,6 @@ public class MedicalSlotService {
         }
         medicalSlotRepository.saveAll(slots);
         return ResultadoOperacao.sucessoSemValor();
-    }
-
-    @Transactional
-    public ResultadoOperacao<Void> registerAvailableMedicalSlotsBatch(
-            AvailableMedicalSlotsFormDTO availableMedicalSlotsFormDTO,
-            SystemUserDetails loggedUser) {
-
-        if (availableMedicalSlotsFormDTO == null
-                || availableMedicalSlotsFormDTO.getAvailableMedicalSlots() == null
-                || availableMedicalSlotsFormDTO.getAvailableMedicalSlots().isEmpty()) {
-            return ResultadoOperacao.falha("Informe ao menos uma vaga.");
-        }
-
-        Long referenceUbsId = availableMedicalSlotsFormDTO.getAvailableMedicalSlots().get(0).getBasicHealthUnit()
-                .getId();
-        boolean isDistinct = availableMedicalSlotsFormDTO.getAvailableMedicalSlots().stream()
-                .anyMatch(slotUbs -> !slotUbs.getBasicHealthUnit().getId().equals(referenceUbsId));
-
-        if (isDistinct) {
-            return ResultadoOperacao.falha("Cadastre as vagas para uma UBS de cada vez.");
-        }
-
-        for (MedicalSlot medicalSlot : availableMedicalSlotsFormDTO.getAvailableMedicalSlots()) {
-            medicalSlot.setCurrentSlots(medicalSlot.getTotalSlots());
-            medicalSlot.setCreationUser(loggedUser.getName());
-            medicalSlot.setCreationDate(LocalDateTime.now());
-        }
-
-        medicalSlotRepository.saveAll(availableMedicalSlotsFormDTO.getAvailableMedicalSlots());
-        return ResultadoOperacao.sucessoSemValor();
-
     }
 
     public Page<MedicalSlot> findMedicalSlotsPaginated(Pageable page) {

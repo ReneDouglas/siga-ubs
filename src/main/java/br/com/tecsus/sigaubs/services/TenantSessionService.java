@@ -10,7 +10,6 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -29,7 +28,6 @@ public class TenantSessionService {
     private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    @Autowired
     public TenantSessionService(
             SessionRegistry sessionRegistry,
             FindByIndexNameSessionRepository<? extends Session> sessionRepository,
@@ -39,21 +37,13 @@ public class TenantSessionService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    TenantSessionService(SessionRegistry sessionRegistry) {
-        this.sessionRegistry = sessionRegistry;
-        this.sessionRepository = null;
-        this.jdbcTemplate = null;
-    }
-
     public void expireTenantSessions(Long tenantId) {
         if (tenantId == null) {
             return;
         }
-        if (jdbcTemplate != null) {
-            jdbcTemplate.update(
-                    "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
-                    SessionPrincipalKey.forTenantUsersLike(tenantId));
-        }
+        jdbcTemplate.update(
+                "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
+                SessionPrincipalKey.forTenantUsersLike(tenantId));
         sessionRegistry.getAllPrincipals().stream()
                 .filter(SystemUserDetails.class::isInstance)
                 .map(SystemUserDetails.class::cast)
@@ -62,11 +52,9 @@ public class TenantSessionService {
     }
 
     public void expireTenantScopedSessions() {
-        if (jdbcTemplate != null) {
-            jdbcTemplate.update(
-                    "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
-                    SessionPrincipalKey.forAllTenantUsersLike());
-        }
+        jdbcTemplate.update(
+                "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
+                SessionPrincipalKey.forAllTenantUsersLike());
         sessionRegistry.getAllPrincipals().stream()
                 .filter(SystemUserDetails.class::isInstance)
                 .map(SystemUserDetails.class::cast)
@@ -83,7 +71,7 @@ public class TenantSessionService {
     }
 
     public List<SessionSummaryDTO> listSessions(String principalKey, String currentSessionId) {
-        if (sessionRepository == null || principalKey == null) {
+        if (principalKey == null) {
             return List.of();
         }
         return sessionRepository.findByPrincipalName(principalKey).values().stream()
@@ -99,9 +87,6 @@ public class TenantSessionService {
     }
 
     public List<SessionSummaryDTO> listAllSessions(String currentSessionId) {
-        if (sessionRepository == null || jdbcTemplate == null) {
-            return List.of();
-        }
         return activePrincipalKeys().stream()
                 .flatMap(principalKey -> sessionRepository
                         .findByPrincipalName(principalKey)
@@ -117,9 +102,7 @@ public class TenantSessionService {
     }
 
     public boolean revokeSessionForPrincipal(String principalKey, String managementId) {
-        if (sessionRepository == null
-                || principalKey == null
-                || !isValidManagementId(managementId)) {
+        if (principalKey == null || !isValidManagementId(managementId)) {
             return false;
         }
         for (Session session : sessionRepository.findByPrincipalName(principalKey).values()) {
@@ -152,7 +135,7 @@ public class TenantSessionService {
     }
 
     private void expireByPrincipalKey(String principalKey) {
-        if (sessionRepository == null || principalKey == null) {
+        if (principalKey == null) {
             return;
         }
         sessionRepository.findByPrincipalName(principalKey)
@@ -167,9 +150,6 @@ public class TenantSessionService {
     }
 
     private List<String> activePrincipalKeys() {
-        if (jdbcTemplate == null) {
-            return List.of();
-        }
         return jdbcTemplate.queryForList(
                         """
                         SELECT DISTINCT PRINCIPAL_NAME

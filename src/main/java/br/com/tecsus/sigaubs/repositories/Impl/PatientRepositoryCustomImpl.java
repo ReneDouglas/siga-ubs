@@ -22,7 +22,6 @@ public class PatientRepositoryCustomImpl implements PatientRepositoryCustom {
     private final EntityManager em;
     private ValidationUtils validationUtils;
 
-    @Autowired
     public PatientRepositoryCustomImpl(JpaContext jpaContext) {
         this.em = jpaContext.getEntityManagerByManagedType(Patient.class);
     }

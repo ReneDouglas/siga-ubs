@@ -4,7 +4,6 @@ import br.com.tecsus.sigaubs.dtos.*;
 import br.com.tecsus.sigaubs.enums.ContemplationJobStatus;
 import br.com.tecsus.sigaubs.repositories.DashboardRepository;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +22,6 @@ public class DashboardService {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
 
-    @Autowired
     public DashboardService(DashboardRepository dashboardRepository,
             ContemplationJobExecutionService jobExecutionService) {
         this.dashboardRepository = dashboardRepository;

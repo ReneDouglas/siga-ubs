@@ -1,6 +1,9 @@
 package br.com.tecsus.sigaubs.services;
 
+import br.com.tecsus.sigaubs.dtos.AppointmentCommandDTO;
+import br.com.tecsus.sigaubs.dtos.EntityIdDTO;
 import br.com.tecsus.sigaubs.dtos.PatientOpenAppointmentDTO;
+import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.Appointment;
 import br.com.tecsus.sigaubs.entities.MedicalProcedure;
 import br.com.tecsus.sigaubs.enums.AppointmentStatus;
@@ -47,6 +50,9 @@ class AppointmentServiceTest {
     @Mock
     private AuthorizationScopeService authorizationScopeService;
 
+    @Mock
+    private PatientService patientService;
+
     @InjectMocks
     private AppointmentService appointmentService;
 
@@ -56,10 +62,13 @@ class AppointmentServiceTest {
         var specialty = specialty(1L, "Cardiologia");
         var procedure = procedure(10L, "Consulta", ProcedureType.CONSULTA, specialty);
         var appointment = appointment(100L, patient(1L, "Paciente", ubs(1L, "UBS")), procedure);
+        when(patientService.findPatientToEdit(1L, loggedUser))
+                .thenReturn(ResultadoOperacao.sucesso(appointment.getPatient()));
+        when(medicalProcedureRepository.findById(10L)).thenReturn(Optional.of(procedure));
         when(appointmentRepository.findPatientOpenAppointments(1L)).thenReturn(List.of());
         when(appointmentRepository.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var resultado = appointmentService.registerAppointment(appointment, loggedUser);
+        var resultado = appointmentService.registerAppointment(command(appointment), loggedUser);
 
         assertThat(resultado.sucesso()).isTrue();
         ArgumentCaptor<Appointment> captor = ArgumentCaptor.forClass(Appointment.class);
@@ -85,9 +94,12 @@ class AppointmentServiceTest {
                 appointment.getPatient().getSocialSituationRating(),
                 appointment.getPatient().getGender());
 
+        when(patientService.findPatientToEdit(1L, loggedUser))
+                .thenReturn(ResultadoOperacao.sucesso(appointment.getPatient()));
+        when(medicalProcedureRepository.findById(10L)).thenReturn(Optional.of(procedure));
         when(appointmentRepository.findPatientOpenAppointments(1L)).thenReturn(List.of(open));
 
-        var resultado = appointmentService.registerAppointment(appointment, loggedUser);
+        var resultado = appointmentService.registerAppointment(command(appointment), loggedUser);
 
         assertThat(resultado.falhou()).isTrue();
         assertThat(resultado.mensagem()).contains("consulta marcada");
@@ -132,5 +144,13 @@ class AppointmentServiceTest {
         verify(medicalProcedureRepository).findAllBySpecialtyAndProcedureType(any(), any());
         verify(appointmentRepository).findPatientOpenAppointments(1L);
         verify(appointmentRepository).getReferenceById(1L);
+    }
+
+    private AppointmentCommandDTO command(Appointment appointment) {
+        AppointmentCommandDTO command = new AppointmentCommandDTO();
+        command.setPatient(new EntityIdDTO(appointment.getPatient().getId()));
+        command.setMedicalProcedure(new EntityIdDTO(appointment.getMedicalProcedure().getId()));
+        command.setPriority(appointment.getPriority());
+        return command;
     }
 }

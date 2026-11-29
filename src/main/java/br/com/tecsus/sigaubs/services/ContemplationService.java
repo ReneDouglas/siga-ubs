@@ -13,7 +13,6 @@ import br.com.tecsus.sigaubs.security.AuthorizationScopeService;
 import br.com.tecsus.sigaubs.utils.ContemplationLimits;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -36,7 +35,6 @@ public class ContemplationService {
     private final AppointmentStatusHistoryService appointmentStatusHistoryService;
     private final AuthorizationScopeService authorizationScopeService;
 
-    @Autowired
     public ContemplationService(ContemplationRepository contemplationRepository,
             MedicalSlotService medicalSlotService,
             AppointmentService appointmentService,
@@ -47,17 +45,7 @@ public class ContemplationService {
         this.appointmentStatusHistoryService = appointmentStatusHistoryService;
         this.formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
         this.appointmentService = appointmentService;
-        this.authorizationScopeService = authorizationScopeService != null
-                ? authorizationScopeService
-                : new AuthorizationScopeService();
-    }
-
-    ContemplationService(ContemplationRepository contemplationRepository,
-            MedicalSlotService medicalSlotService,
-            AppointmentService appointmentService,
-            AppointmentStatusHistoryService appointmentStatusHistoryService) {
-        this(contemplationRepository, medicalSlotService, appointmentService,
-                appointmentStatusHistoryService, new AuthorizationScopeService());
+        this.authorizationScopeService = authorizationScopeService;
     }
 
     public Page<Contemplation> findContemplationsByUBSAndSpecialty(ProcedureType type,

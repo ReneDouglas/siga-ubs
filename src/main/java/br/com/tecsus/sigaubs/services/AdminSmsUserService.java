@@ -16,7 +16,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -40,7 +39,6 @@ public class AdminSmsUserService {
     private final TenantSessionService tenantSessionService;
     private final PasswordPolicyService passwordPolicyService;
 
-    @Autowired
     public AdminSmsUserService(TenantRepository tenantRepository,
             SystemUserRepository systemUserRepository,
             SystemRoleRepository systemRoleRepository,
@@ -55,16 +53,6 @@ public class AdminSmsUserService {
         this.transactionTemplate = transactionTemplate;
         this.tenantSessionService = tenantSessionService;
         this.passwordPolicyService = passwordPolicyService;
-    }
-
-    AdminSmsUserService(TenantRepository tenantRepository,
-            SystemUserRepository systemUserRepository,
-            SystemRoleRepository systemRoleRepository,
-            PasswordEncoder passwordEncoder,
-            TransactionTemplate transactionTemplate,
-            TenantSessionService tenantSessionService) {
-        this(tenantRepository, systemUserRepository, systemRoleRepository, passwordEncoder,
-                transactionTemplate, tenantSessionService, null);
     }
 
     public ResultadoOperacao<Void> createSmsUser(Long tenantId,
@@ -128,7 +116,7 @@ public class AdminSmsUserService {
             return ResultadoOperacao.falha("Tenant não encontrado.");
         }
         return withTenantContext(tenant, () -> transactionTemplate.execute(status -> {
-            var passwordResult = validatePassword(systemUser.getPassword(), systemUser.getConfirmPassword(), true);
+            var passwordResult = passwordPolicyService.validate(systemUser.getPassword(), systemUser.getConfirmPassword(), true);
             if (passwordResult.falhou()) {
                 return passwordResult;
             }
@@ -191,7 +179,7 @@ public class AdminSmsUserService {
             }
             boolean passwordChanged = hasText(systemUser.getPassword());
             if (passwordChanged) {
-                var passwordResult = validatePassword(systemUser.getPassword(), systemUser.getConfirmPassword(), false);
+                var passwordResult = passwordPolicyService.validate(systemUser.getPassword(), systemUser.getConfirmPassword(), false);
                 if (passwordResult.falhou()) {
                     return passwordResult;
                 }
@@ -280,19 +268,6 @@ public class AdminSmsUserService {
                 .anyMatch(role -> Objects.equals(Roles.ROLE_SMS.toString(), role.getRole()));
         if (!sms) {
             return ResultadoOperacao.falha("Usuário não possui perfil SMS.");
-        }
-        return ResultadoOperacao.sucessoSemValor();
-    }
-
-    private ResultadoOperacao<Void> validatePassword(String password, String confirmation, boolean required) {
-        if (passwordPolicyService != null) {
-            return passwordPolicyService.validate(password, confirmation, required);
-        }
-        if (!required && !hasText(password)) {
-            return ResultadoOperacao.sucessoSemValor();
-        }
-        if (!hasText(password) || !Objects.equals(password, confirmation)) {
-            return ResultadoOperacao.falha("As senhas não conferem.");
         }
         return ResultadoOperacao.sucessoSemValor();
     }

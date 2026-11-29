@@ -1,5 +1,6 @@
 package br.com.tecsus.sigaubs.services;
 
+import br.com.tecsus.sigaubs.config.SecurityProperties;
 import br.com.tecsus.sigaubs.dtos.AdminUserSearchDTO;
 import br.com.tecsus.sigaubs.entities.SystemAdmin;
 import br.com.tecsus.sigaubs.enums.Roles;
@@ -43,14 +44,15 @@ class AdminUserManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminUserManagementService(systemAdminRepository, passwordEncoder, tenantSessionService);
+        service = new AdminUserManagementService(systemAdminRepository, passwordEncoder, tenantSessionService,
+                new PasswordPolicyService(new SecurityProperties()));
         loggedUser = userDetails("root", "Root", null, 1L, "admin", Roles.ROLE_ADMIN);
     }
 
     @Test
     void deveCriarAdministradorNormalizandoDadosEAuditoria() {
-        SystemAdmin admin = admin(" RootUser ", "Admin", "root@example.com", "123", "123", true);
-        when(passwordEncoder.encode("123")).thenReturn("encoded");
+        SystemAdmin admin = admin(" RootUser ", "Admin", "root@example.com", "SenhaForte#2026", "SenhaForte#2026", true);
+        when(passwordEncoder.encode("SenhaForte#2026")).thenReturn("encoded");
 
         var resultado = service.create(admin, loggedUser);
 
@@ -70,18 +72,18 @@ class AdminUserManagementServiceTest {
 
     @Test
     void deveBloquearCriacaoAdministradorInvalido() {
-        assertThat(service.create(admin(" ", "Admin", "a@b.com", "123", "123", true), loggedUser).mensagem())
+        assertThat(service.create(admin(" ", "Admin", "a@b.com", "SenhaForte#2026", "SenhaForte#2026", true), loggedUser).mensagem())
                 .isEqualTo("Login obrigatório.");
 
         when(systemAdminRepository.existsByUsername("root")).thenReturn(true);
-        assertThat(service.create(admin("root", "Admin", "a@b.com", "123", "123", true), loggedUser).mensagem())
+        assertThat(service.create(admin("root", "Admin", "a@b.com", "SenhaForte#2026", "SenhaForte#2026", true), loggedUser).mensagem())
                 .isEqualTo("Já existe um administrador com esse login.");
 
-        assertThat(service.create(admin("novo", "Admin", "a@b.com", "123", "321", true), loggedUser).mensagem())
+        assertThat(service.create(admin("novo", "Admin", "a@b.com", "SenhaForte#2026", "321", true), loggedUser).mensagem())
                 .isEqualTo("As senhas não conferem.");
-        assertThat(service.create(admin("novo", " ", "a@b.com", "123", "123", true), loggedUser).mensagem())
+        assertThat(service.create(admin("novo", " ", "a@b.com", "SenhaForte#2026", "SenhaForte#2026", true), loggedUser).mensagem())
                 .isEqualTo("Nome obrigatório.");
-        assertThat(service.create(admin("novo", "Admin", " ", "123", "123", true), loggedUser).mensagem())
+        assertThat(service.create(admin("novo", "Admin", " ", "SenhaForte#2026", "SenhaForte#2026", true), loggedUser).mensagem())
                 .isEqualTo("E-mail obrigatório.");
         verify(systemAdminRepository, never()).save(any());
     }
@@ -90,12 +92,12 @@ class AdminUserManagementServiceTest {
     void deveAtualizarAdministradorComSenhaEExpirarSessoes() {
         SystemAdmin persisted = admin("admin", "Admin", "old@example.com", "old", null, true);
         persisted.setId(1L);
-        SystemAdmin update = admin("ignorado", " Novo Nome ", " novo@example.com ", "nova", "nova", false);
+        SystemAdmin update = admin("ignorado", " Novo Nome ", " novo@example.com ", "NovaSenha#2026", "NovaSenha#2026", false);
         update.setId(1L);
         when(systemAdminRepository.findById(1L)).thenReturn(Optional.of(persisted));
         when(systemAdminRepository.findAllActiveForUpdate())
                 .thenReturn(List.of(persisted, systemAdmin("other", "hash")));
-        when(passwordEncoder.encode("nova")).thenReturn("encoded-new");
+        when(passwordEncoder.encode("NovaSenha#2026")).thenReturn("encoded-new");
 
         var resultado = service.update(update, loggedUser);
 
@@ -148,7 +150,7 @@ class AdminUserManagementServiceTest {
                 .isEqualTo("Não é possível desativar o último administrador ativo.");
 
         update.setActive(true);
-        update.setPassword("nova");
+        update.setPassword("NovaSenha#2026");
         update.setConfirmPassword("diferente");
         assertThat(service.update(update, loggedUser).mensagem()).isEqualTo("As senhas não conferem.");
 
@@ -186,7 +188,7 @@ class AdminUserManagementServiceTest {
 
     @Test
     void deveBuscarEFiltrarAdministradores() {
-        SystemAdmin admin = systemAdmin("admin", "123");
+        SystemAdmin admin = systemAdmin("admin", "SenhaForte#2026");
         when(systemAdminRepository.findById(1L)).thenReturn(Optional.of(admin));
         when(systemAdminRepository.findById(99L)).thenReturn(Optional.empty());
 

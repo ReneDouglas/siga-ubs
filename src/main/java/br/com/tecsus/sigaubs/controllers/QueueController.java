@@ -10,7 +10,6 @@ import br.com.tecsus.sigaubs.services.*;
 import br.com.tecsus.sigaubs.utils.PaginationPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,7 +39,6 @@ public class QueueController {
     private final ContemplationService contemplationService;
     private final ReauthenticationService reauthenticationService;
 
-    @Autowired
     public QueueController(BasicHealthUnitService basicHealthUnitService, SpecialtyService specialtyService,
             AppointmentService appointmentService, MedicalSlotService medicalSlotService,
             ContemplationService contemplationService,
@@ -51,13 +49,6 @@ public class QueueController {
         this.medicalSlotService = medicalSlotService;
         this.contemplationService = contemplationService;
         this.reauthenticationService = reauthenticationService;
-    }
-
-    QueueController(BasicHealthUnitService basicHealthUnitService, SpecialtyService specialtyService,
-            AppointmentService appointmentService, MedicalSlotService medicalSlotService,
-            ContemplationService contemplationService) {
-        this(basicHealthUnitService, specialtyService, appointmentService, medicalSlotService,
-                contemplationService, null);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
