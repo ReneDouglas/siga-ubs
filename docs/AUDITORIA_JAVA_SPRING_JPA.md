@@ -249,7 +249,23 @@ O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido*
 5. **S3, S5, V2, J3**: conforme oportunidade.
 6. **V1**: medir com JFR antes de qualquer mudança.
 
-## 9. Limitações
+## 9. Achados posteriores (29/11/2026)
+
+### P1 — Consulta de vagas da rotina noturna falhava no Hibernate 7 (Crítica) — ✅ corrigido
+
+`MedicalSlotRepository.findAllAvailableSlotsByReferenceMonth`, que carrega as vagas da contemplação automática, comparava `ms.referenceMonth` (um `YearMonth` com `AttributeConverter`) com parâmetros `LocalDate`. O Hibernate 7 recusa o bind (`LocalDate is not assignable to java.time.YearMonth`). A mudança veio em `9057b39` (14/03/2026), no mesmo dia da migração para Spring Boot 4, e passou despercebida porque os testes da rotina mockam o repositório. **Desde então, em qualquer ambiente com esse código, a rotina provavelmente falha ao carregar as vagas e esgota as 4 tentativas.** Vale conferir nos logs de produção a mensagem `[retry] Todas as tentativas da rotina de contemplação falharam`.
+
+**Correção:** as consultas passam parâmetros `YearMonth`, como `ContemplationRepositoryCustomImpl` já fazia. O `RepositoryPerformanceContractTest` passou a executar as duas consultas contra o H2.
+
+### P2 — Contemplação restrita ao mês corrente — ✅ corrigido
+
+Regra confirmada pelo responsável: a contemplação só pode usar vagas do mês corrente, e o administrador pode contemplar manualmente antes da rotina. A consulta do modal filtra pelo mês, e `ContemplationService` recusa vaga de outro mês mesmo em requisição montada à mão (`MedicalSlotService.findCurrentMonthSlot`). Como cada cadastro de lote cria uma linha nova, a consulta devolve todas as vagas do mês: o modal soma o saldo e a contemplação usa a vaga com maior saldo. Antes, duas vagas do mesmo procedimento no mês quebravam o modal com resultado não único.
+
+### P3 — Fila v1 removida — ✅ corrigido
+
+A fila v1 não era mais usada. Foram removidos os endpoints `/queue-management`, `/search`, `/paginated`, `/{id}/load` e `/contemplate`, os templates `queue_management.jte` e `queue_tabs_*.jte`, as consultas e os DTOs exclusivos (`ProcedureTypeTotalDTO`, `MedicalProceduresTotalDTO`). Junto saiu `MedicalSlotService.findAvailableSlots`, que não tinha chamadores. O carregamento v1 do modal também tinha um bug: enviava sempre `medicalSlotId = null`, e a contemplação falhava.
+
+## 10. Limitações
 
 - Nenhum teste de carga, JFR ou `EXPLAIN` foi executado. Exceto S1, S2, J2 e L2, que decorrem diretamente do código ou da configuração, os achados de desempenho são hipóteses a confirmar por medição.
 - Templates JTE, SQL de schema/seed e infraestrutura (nginx, MySQL `my.cnf`) não foram revisados aqui.
