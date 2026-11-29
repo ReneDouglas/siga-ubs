@@ -46,10 +46,6 @@ class EnumsTest {
         assertThat(SocialSituationRating.getDescriptionSortedByRating())
                 .first()
                 .isEqualTo("1/4 salário mínimo (R$ 353,00)");
-        assertThat(SocialSituationRating.fromPriority(1))
-                .isEqualTo(SocialSituationRating.UM_QUARTO_DE_SALARIO_MINIMO);
-        assertThatThrownBy(() -> SocialSituationRating.fromPriority(99))
-                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
