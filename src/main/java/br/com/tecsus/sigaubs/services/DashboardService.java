@@ -30,6 +30,7 @@ public class DashboardService {
         this.clock = clock;
     }
 
+    @Transactional(readOnly = true)
     public DashboardDTO loadDashboardData() {
 
         YearMonth currentMonth = YearMonth.now(clock);

@@ -48,6 +48,7 @@ public class ContemplationService {
         this.authorizationScopeService = authorizationScopeService;
     }
 
+    @Transactional(readOnly = true)
     public Page<Contemplation> findContemplationsByUBSAndSpecialty(ProcedureType type,
                                                                    Long ubsId,
                                                                    Long specialtyId,

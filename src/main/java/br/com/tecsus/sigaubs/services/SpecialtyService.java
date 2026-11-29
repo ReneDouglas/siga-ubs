@@ -33,10 +33,12 @@ public class SpecialtyService {
 
     @Cacheable(value = CacheNames.SPECIALTIES,
             key = "T(br.com.tecsus.sigaubs.tenancy.TenantContextHolder).getRequiredTenantId()")
+    @Transactional(readOnly = true)
     public List<Specialty> findSpecialties() {
         return specialtyRepository.findAllByOrderByTitleAsc();
     }
 
+    @Transactional(readOnly = true)
     public SpecialtyDTO findFetchedSpecialty(Long id) {
 
         Specialty specialty = specialtyRepository.loadByIdWithProcedures(id);

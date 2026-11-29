@@ -24,6 +24,7 @@ public class AdminUserDetailsService implements UserDetailsService, UserDetailsP
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         SystemAdmin admin = systemAdminRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Administrador não cadastrado."));

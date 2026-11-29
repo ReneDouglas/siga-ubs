@@ -72,6 +72,7 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
 
 
     @Override
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException, BadCredentialsException {
 
         TenantContext tenant = TenantContextHolder.getCurrent()
@@ -123,10 +124,12 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
                 tenant.slug());
     }
 
+    @Transactional(readOnly = true)
     public List<SystemRole> getRolesNotAdminAndNotManagement() {
         return systemRoleRepository.findByRoleNotIn(List.of(Roles.ROLE_ADMIN.toString(), Roles.ROLE_SMS.toString()));
     }
 
+    @Transactional(readOnly = true)
     public Page<SystemUser> findSystemUsersPaginated(SystemUser systemUser, PageRequest pageRequest) {
         return systemUserRepository.findSystemUsersPaginated(systemUser, pageRequest);
     }
@@ -287,6 +290,7 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
                 : ResultadoOperacao.falha("Usuário sem permissão para administrar contas.");
     }
 
+    @Transactional(readOnly = true)
     public List<UBSsystemUserDTO> findSystemUserByNameContaining(String username) {
 
         return systemUserRepository.findSystemUsersNameByNameContains(username);

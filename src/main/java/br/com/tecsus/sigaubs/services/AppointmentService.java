@@ -41,12 +41,14 @@ public class AppointmentService {
         this.authorizationScopeService = authorizationScopeService;
     }
 
+    @Transactional(readOnly = true)
     public List<MedicalProcedure> findBySpecialtyIdAndProcedureType(Long specialtyId, ProcedureType procedureType) {
         Specialty specialty = new Specialty();
         specialty.setId(specialtyId);
         return medicalProcedureRepository.findAllBySpecialtyAndProcedureType(specialty, procedureType);
     }
 
+    @Transactional(readOnly = true)
     public List<PatientOpenAppointmentDTO> findPatientOpenAppointments(Long patientId) {
         return appointmentRepository.findPatientOpenAppointments(patientId);
     }
@@ -178,10 +180,12 @@ public class AppointmentService {
         return appointmentRepository.findByIdForUpdateWithQueueDetails(id).orElse(null);
     }
 
+    @Transactional(readOnly = true)
     public List<ProcedureTypeTotalDTO> findProcedureTypeTotal(Long ubsId, Long specialtyId) {
         return appointmentRepository.totalByProcedureTypeAndUBSAndSpecialty(ubsId, specialtyId);
     }
 
+    @Transactional(readOnly = true)
     public List<MedicalProceduresTotalDTO> findMedicalProceduresTotal(Long ubsId, Long specialtyId) {
         return appointmentRepository.totalByMedicalProceduresAndUBSAndSpecialty(ubsId, specialtyId);
     }

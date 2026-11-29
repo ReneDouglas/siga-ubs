@@ -85,6 +85,7 @@ public class PatientService {
         return ResultadoOperacao.sucesso(patientRepository.save(persisted));
     }
 
+    @Transactional(readOnly = true)
     public List<Patient> searchNativePatients(String terms, SystemUserDetails loggedUser) {
        return patientRepository.searchNativePatientsContainingByUBS(terms, getScopedBasicHealthUnitId(loggedUser));
     }

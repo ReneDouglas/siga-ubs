@@ -98,20 +98,24 @@ public class MedicalSlotService {
         return ResultadoOperacao.sucessoSemValor();
     }
 
+    @Transactional(readOnly = true)
     public Page<MedicalSlot> findMedicalSlotsPaginated(Pageable page) {
         return medicalSlotRepository.findMedicalSlotsPaginated(null, page);
     }
 
+    @Transactional(readOnly = true)
     public MedicalSlot findAvailableSlots(MedicalSlot medicalSlot) {
         return medicalSlotRepository.findByMedicalProcedureAndBasicHealthUnitAndContemplationsIsNull(
                 medicalSlot.getMedicalProcedure(), medicalSlot.getBasicHealthUnit());
     }
 
+    @Transactional(readOnly = true)
     public Optional<MedicalSlot> findAvailableSlotsV2(MedicalSlot medicalSlot) {
         return medicalSlotRepository.findAvailableSlotsByMedicalProcedureAndUBS(
                 medicalSlot.getMedicalProcedure().getId(), medicalSlot.getBasicHealthUnit().getId());
     }
 
+    @Transactional(readOnly = true)
     public List<MedicalSlot> findAvailableSlotsByReferenceMonth() {
         YearMonth current = YearMonth.now(clock);
         LocalDate startOfMonth = current.atDay(1);
