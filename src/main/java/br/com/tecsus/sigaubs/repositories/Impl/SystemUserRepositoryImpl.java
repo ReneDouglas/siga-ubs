@@ -4,11 +4,9 @@ import br.com.tecsus.sigaubs.dtos.UBSsystemUserDTO;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.repositories.SystemUserRepositoryCustom;
 import br.com.tecsus.sigaubs.utils.AutocompletePolicy;
-import br.com.tecsus.sigaubs.utils.ValidationUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -18,19 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.List;
 
+import static br.com.tecsus.sigaubs.utils.ValidationUtils.attrIsNotNull;
+
 //@Repository
 public class SystemUserRepositoryImpl implements SystemUserRepositoryCustom {
 
     private final EntityManager em;
-    private ValidationUtils validationUtils;
 
     public SystemUserRepositoryImpl(JpaContext jpaContext) {
         this.em = jpaContext.getEntityManagerByManagedType(SystemUser.class);
-    }
-
-    @Autowired
-    public void setValidationUtils(ValidationUtils validationUtils) {
-        this.validationUtils = validationUtils;
     }
 
     @Override
@@ -56,7 +50,7 @@ public class SystemUserRepositoryImpl implements SystemUserRepositoryCustom {
     public Page<SystemUser> findSystemUsersPaginated(SystemUser systemUser, Pageable page) {
 
         StringBuilder filters = new StringBuilder();
-        boolean filteringByRole = validationUtils.attrIsNotNull(systemUser.getSelectedRoleId());
+        boolean filteringByRole = attrIsNotNull(systemUser.getSelectedRoleId());
 
         filters.append("FROM SystemUser su ");
         if (filteringByRole) {
@@ -64,19 +58,19 @@ public class SystemUserRepositoryImpl implements SystemUserRepositoryCustom {
         }
         filters.append("WHERE 1 = 1 ");
 
-        if (validationUtils.attrIsNotNull(systemUser.getUsername())) {
+        if (attrIsNotNull(systemUser.getUsername())) {
             filters.append("AND su.username = :username ");
         }
-        if (validationUtils.attrIsNotNull(systemUser.getName())) {
+        if (attrIsNotNull(systemUser.getName())) {
             filters.append("AND su.name = :name ");
         }
-        if (validationUtils.attrIsNotNull(systemUser.getBasicHealthUnit())) {
+        if (attrIsNotNull(systemUser.getBasicHealthUnit())) {
             filters.append("AND su.basicHealthUnit.id = :ubsId ");
         }
         if (filteringByRole) {
             filters.append("AND r.id = :roleId ");
         }
-        if (validationUtils.attrIsNotNull(systemUser.getActive())) {
+        if (attrIsNotNull(systemUser.getActive())) {
             filters.append("AND su.active = :active ");
         }
 
@@ -116,19 +110,19 @@ public class SystemUserRepositoryImpl implements SystemUserRepositoryCustom {
     }
 
     private void attachParameters(Query query, SystemUser systemUser) {
-        if (validationUtils.attrIsNotNull(systemUser.getUsername())) {
+        if (attrIsNotNull(systemUser.getUsername())) {
             query.setParameter("username", systemUser.getUsername());
         }
-        if (validationUtils.attrIsNotNull(systemUser.getName())) {
+        if (attrIsNotNull(systemUser.getName())) {
             query.setParameter("name", systemUser.getName());
         }
-        if (validationUtils.attrIsNotNull(systemUser.getBasicHealthUnit())) {
+        if (attrIsNotNull(systemUser.getBasicHealthUnit())) {
             query.setParameter("ubsId", systemUser.getBasicHealthUnit().getId());
         }
-        if (validationUtils.attrIsNotNull(systemUser.getSelectedRoleId())) {
+        if (attrIsNotNull(systemUser.getSelectedRoleId())) {
             query.setParameter("roleId", systemUser.getSelectedRoleId());
         }
-        if (validationUtils.attrIsNotNull(systemUser.getActive())) {
+        if (attrIsNotNull(systemUser.getActive())) {
             query.setParameter("active", systemUser.getActive());
         }
     }

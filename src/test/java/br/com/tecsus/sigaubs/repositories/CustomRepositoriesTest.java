@@ -20,7 +20,6 @@ import br.com.tecsus.sigaubs.repositories.Impl.MedicalSlotRepositoryCustomImpl;
 import br.com.tecsus.sigaubs.repositories.Impl.PatientRepositoryCustomImpl;
 import br.com.tecsus.sigaubs.repositories.Impl.SystemUserRepositoryImpl;
 import br.com.tecsus.sigaubs.support.TestDataFactory;
-import br.com.tecsus.sigaubs.utils.ValidationUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
@@ -95,7 +94,6 @@ class CustomRepositoriesTest {
         when(em.createQuery(anyString(), eq(Patient.class))).thenReturn(patientsQuery);
 
         var repository = new PatientRepositoryCustomImpl(jpaContext);
-        repository.setValidationUtils(new ValidationUtils());
         var patients = repository.findPatientsPaginated(patient, PageRequest.of(0, 1));
 
         assertThat(patients.getContent()).containsExactly(patient);
@@ -178,7 +176,6 @@ class CustomRepositoriesTest {
         when(em.createQuery(anyString(), eq(UBSsystemUserDTO.class))).thenReturn(searchQuery);
 
         var repository = new SystemUserRepositoryImpl(jpaContext);
-        repository.setValidationUtils(new ValidationUtils());
 
         assertThat(repository.findSystemUsersNameByNameContains("Maria")).containsExactly(userDto);
 

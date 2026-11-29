@@ -12,12 +12,10 @@ class UtilsTest {
 
     @Test
     void deveValidarAtributosNulosEVazios() {
-        ValidationUtils validationUtils = new ValidationUtils();
-
-        assertThat(validationUtils.attrIsNotNull(null)).isFalse();
-        assertThat(validationUtils.attrIsNotNull("")).isFalse();
-        assertThat(validationUtils.attrIsNotNull("abc")).isTrue();
-        assertThat(validationUtils.attrIsNotNull(1L)).isTrue();
+        assertThat(ValidationUtils.attrIsNotNull(null)).isFalse();
+        assertThat(ValidationUtils.attrIsNotNull("")).isFalse();
+        assertThat(ValidationUtils.attrIsNotNull("abc")).isTrue();
+        assertThat(ValidationUtils.attrIsNotNull(1L)).isTrue();
     }
 
     @Test

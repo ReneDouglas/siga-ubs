@@ -1,16 +1,12 @@
 package br.com.tecsus.sigaubs.utils;
 
-import org.springframework.stereotype.Component;
+public final class ValidationUtils {
 
-@Component
-public class ValidationUtils {
+    private ValidationUtils() {
+    }
 
-    public Boolean attrIsNotNull(Object attr) {
-
-        if (attr instanceof String) {
-            return attr != null && !((String) attr).isEmpty();
-        }
-        return attr != null;
+    public static boolean attrIsNotNull(Object attr) {
+        return attr instanceof String s ? !s.isEmpty() : attr != null;
     }
 
 }

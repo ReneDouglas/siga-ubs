@@ -5,11 +5,9 @@ import br.com.tecsus.sigaubs.entities.Patient;
 import br.com.tecsus.sigaubs.repositories.PatientRepositoryCustom;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import br.com.tecsus.sigaubs.utils.AutocompletePolicy;
-import br.com.tecsus.sigaubs.utils.ValidationUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -17,18 +15,14 @@ import org.springframework.data.jpa.repository.JpaContext;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+import static br.com.tecsus.sigaubs.utils.ValidationUtils.attrIsNotNull;
+
 public class PatientRepositoryCustomImpl implements PatientRepositoryCustom {
 
     private final EntityManager em;
-    private ValidationUtils validationUtils;
 
     public PatientRepositoryCustomImpl(JpaContext jpaContext) {
         this.em = jpaContext.getEntityManagerByManagedType(Patient.class);
-    }
-
-    @Autowired
-    public void setValidationUtils(ValidationUtils validationUtils) {
-        this.validationUtils = validationUtils;
     }
 
     @Override
@@ -57,16 +51,16 @@ public class PatientRepositoryCustomImpl implements PatientRepositoryCustom {
     @Override
     public Page<Patient> findPatientsPaginated(Patient patient, Pageable page) {
 
-        Long ubsId = patient.getBasicHealthUnit() != null && validationUtils.attrIsNotNull(patient.getBasicHealthUnit().getId())
+        Long ubsId = patient.getBasicHealthUnit() != null && attrIsNotNull(patient.getBasicHealthUnit().getId())
                 ? patient.getBasicHealthUnit().getId()
                 : null;
-        String name = validationUtils.attrIsNotNull(patient.getName()) ? "%" + patient.getName() + "%" : null;
-        String phoneNumber = validationUtils.attrIsNotNull(patient.getPhoneNumber()) ? patient.getPhoneNumber() : null;
-        String cpf = validationUtils.attrIsNotNull(patient.getCpf()) ? patient.getCpf() : null;
-        String susNumber = validationUtils.attrIsNotNull(patient.getSusNumber()) ? patient.getSusNumber() : null;
-        String addressStreet = validationUtils.attrIsNotNull(patient.getAddressStreet()) ? "%" + patient.getAddressStreet() + "%" : null;
-        var socialSituationRating = validationUtils.attrIsNotNull(patient.getSocialSituationRating()) ? patient.getSocialSituationRating() : null;
-        String acsName = validationUtils.attrIsNotNull(patient.getAcsName()) ? patient.getAcsName() : null;
+        String name = attrIsNotNull(patient.getName()) ? "%" + patient.getName() + "%" : null;
+        String phoneNumber = attrIsNotNull(patient.getPhoneNumber()) ? patient.getPhoneNumber() : null;
+        String cpf = attrIsNotNull(patient.getCpf()) ? patient.getCpf() : null;
+        String susNumber = attrIsNotNull(patient.getSusNumber()) ? patient.getSusNumber() : null;
+        String addressStreet = attrIsNotNull(patient.getAddressStreet()) ? "%" + patient.getAddressStreet() + "%" : null;
+        var socialSituationRating = attrIsNotNull(patient.getSocialSituationRating()) ? patient.getSocialSituationRating() : null;
+        String acsName = attrIsNotNull(patient.getAcsName()) ? patient.getAcsName() : null;
 
         TypedQuery<Long> idsQuery = em.createQuery("""
             SELECT p.id FROM Patient p
@@ -139,7 +133,7 @@ public class PatientRepositoryCustomImpl implements PatientRepositoryCustom {
     @Override
     public Page<PatientAppointmentsHistoryDTO> findPatientAppointmentsHistoryPaginated(Patient patient, Pageable page) {
 
-        Long ubsId = patient.getBasicHealthUnit() != null && validationUtils.attrIsNotNull(patient.getBasicHealthUnit().getId())
+        Long ubsId = patient.getBasicHealthUnit() != null && attrIsNotNull(patient.getBasicHealthUnit().getId())
                 ? patient.getBasicHealthUnit().getId()
                 : null;
 
