@@ -208,9 +208,9 @@ public class ContemplationService {
             return ResultadoOperacao.falha("A marcação já foi processada.");
         }
 
-        MedicalSlot medicalSlot = medicalSlotService.findById(medicalSlotId);
+        MedicalSlot medicalSlot = medicalSlotService.findCurrentMonthSlot(medicalSlotId);
         if (medicalSlot == null) {
-            return ResultadoOperacao.falha("Vaga não encontrada.");
+            return ResultadoOperacao.falha("Vaga não encontrada no mês corrente.");
         }
         authorizationScopeService.requireCurrentTenant(medicalSlot);
         if (!java.util.Objects.equals(

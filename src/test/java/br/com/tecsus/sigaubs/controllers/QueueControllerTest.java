@@ -28,7 +28,6 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.admin;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.model;
@@ -159,14 +158,16 @@ class QueueControllerTest {
         when(appointmentService.findByIdWithQueueDetails(5L)).thenReturn(ResultadoOperacao.sucesso(appointment));
         when(appointmentService.findPatientOpenAppointments(4L))
                 .thenReturn(new ArrayList<>(List.of(currentAppointment, otherAppointment)));
-        when(medicalSlotService.findAvailableSlotsV2(any(MedicalSlot.class))).thenReturn(Optional.of(slot));
+        MedicalSlot smallerSlot = TestDataFactory.slot(8L, ubs, procedure, 10, 2);
+        when(medicalSlotService.findCurrentMonthAvailableSlots(3L, ubs.getId()))
+                .thenReturn(List.of(slot, smallerSlot));
         var model = model();
 
         String view = controller.loadOpenAppointmentV2(5L, 1L, 2L, 3L, "CONSULTA", model);
 
         assertThat(view).isEqualTo("queueManagement/queueFragments/patientAppointment_info");
         assertThat(model.get("appointment")).isSameAs(appointment);
-        assertThat(model.get("availableSlots")).isEqualTo(4);
+        assertThat(model.get("availableSlots")).isEqualTo(6);
         assertThat(model.get("medicalSlotId")).isEqualTo(6L);
         assertThat(model.get("patientOpenAppointments")).isEqualTo(List.of(otherAppointment));
     }

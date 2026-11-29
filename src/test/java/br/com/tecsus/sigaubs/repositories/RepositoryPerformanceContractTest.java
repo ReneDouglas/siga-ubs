@@ -233,6 +233,34 @@ class RepositoryPerformanceContractTest {
         });
     }
 
+    @Test
+    void vagasDisponiveisDevemSerDoMesCorrenteOrdenadasPorSaldo() {
+        Tenant tenant = tenant("perf-vagas");
+
+        withTenant(tenant, () -> {
+            BasicHealthUnit ubs = ubs("UBS Vagas");
+            MedicalProcedure procedure = procedure("Consulta", ProcedureType.CONSULTA, specialty("Cardiologia"));
+            YearMonth july = YearMonth.of(2026, 7);
+            MedicalSlot smaller = slot(ubs, procedure, july, 2);
+            MedicalSlot larger = slot(ubs, procedure, july, 6);
+            slot(ubs, procedure, july, 0);
+            slot(ubs, procedure, july.minusMonths(1), 9);
+            slot(ubs, procedure, july.plusMonths(1), 9);
+
+            // Consulta da rotina noturna: com parâmetros LocalDate, o Hibernate 7 rejeitava o bind.
+            var jobSlots = medicalSlotRepository.findAllAvailableSlotsByReferenceMonth(july, july.plusMonths(1));
+            assertThat(jobSlots).extracting(MedicalSlot::getId)
+                    .containsExactlyInAnyOrder(larger.getId(), smaller.getId());
+
+            var slots = medicalSlotRepository.findAvailableSlotsByMedicalProcedureAndUBS(
+                    procedure.getId(), ubs.getId(), july, july.plusMonths(1));
+
+            assertThat(slots).extracting(MedicalSlot::getId)
+                    .containsExactly(larger.getId(), smaller.getId());
+            return null;
+        });
+    }
+
     private Tenant tenant(String prefix) {
         String slug = prefix + "-" + SEQUENCE.incrementAndGet();
         Tenant tenant = new Tenant();
@@ -307,12 +335,17 @@ class RepositoryPerformanceContractTest {
     }
 
     private MedicalSlot slot(BasicHealthUnit ubs, MedicalProcedure procedure) {
+        return slot(ubs, procedure, YearMonth.now(), 8);
+    }
+
+    private MedicalSlot slot(BasicHealthUnit ubs, MedicalProcedure procedure, YearMonth referenceMonth,
+            int currentSlots) {
         MedicalSlot slot = new MedicalSlot();
         slot.setBasicHealthUnit(ubs);
         slot.setMedicalProcedure(procedure);
-        slot.setReferenceMonth(YearMonth.now());
+        slot.setReferenceMonth(referenceMonth);
         slot.setTotalSlots(10);
-        slot.setCurrentSlots(8);
+        slot.setCurrentSlots(currentSlots);
         slot.setCreationDate(LocalDateTime.now());
         slot.setCreationUser("test");
         return medicalSlotRepository.saveAndFlush(slot);

@@ -30,6 +30,7 @@ import static br.com.tecsus.sigaubs.support.TestDataFactory.ubs;
 import static br.com.tecsus.sigaubs.support.TestDataFactory.userDetails;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -128,7 +129,7 @@ class ContemplationServiceTest {
         Appointment appointment = appointment(1L, patient(1L, "Paciente", ubs(1L, "UBS")), proc);
         MedicalSlot slot = slot(1L, appointment.getPatient().getBasicHealthUnit(), proc, 5, 3);
         when(appointmentService.findForUpdateWithQueueDetails(1L)).thenReturn(appointment);
-        when(medicalSlotService.findById(1L)).thenReturn(slot);
+        when(medicalSlotService.findCurrentMonthSlot(1L)).thenReturn(slot);
         when(medicalSlotService.removeSlot(any(MedicalSlot.class))).thenReturn(ResultadoOperacao.sucesso(slot));
         when(appointmentService.updateAppointment(appointment)).thenReturn(appointment);
 
@@ -142,6 +143,21 @@ class ContemplationServiceTest {
         assertThat(captor.getValue().getMedicalSlot()).isEqualTo(slot);
         assertThat(captor.getValue().getObservation()).contains("Critério administrativo");
         verify(appointmentStatusHistoryService).registerAppointmentStatusHistory(appointment, "Admin");
+    }
+
+    @Test
+    void deveRecusarContemplacaoComVagaForaDoMesCorrente() {
+        var loggedUser = userDetails("admin", "Admin", null, 1L, "afogados", Roles.ROLE_SMS);
+        var proc = procedure(10L, "Consulta", ProcedureType.CONSULTA, specialty(1L, "Cardiologia"));
+        Appointment appointment = appointment(1L, patient(1L, "Paciente", ubs(1L, "UBS")), proc);
+        when(appointmentService.findForUpdateWithQueueDetails(1L)).thenReturn(appointment);
+        when(medicalSlotService.findCurrentMonthSlot(9L)).thenReturn(null);
+
+        var resultado = service.contemplateAppointmentByAdmin(1L, "Critério administrativo", 9L, loggedUser);
+
+        assertThat(resultado.mensagem()).isEqualTo("Vaga não encontrada no mês corrente.");
+        verify(medicalSlotService, never()).removeSlot(any());
+        verify(contemplationRepository, never()).save(any());
     }
 
     @Test

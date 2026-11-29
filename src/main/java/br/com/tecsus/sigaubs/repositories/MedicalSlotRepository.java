@@ -7,9 +7,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
-import java.util.Optional;
 
 public interface MedicalSlotRepository extends JpaRepository<MedicalSlot, Long>, MedicalSlotRepositoryCustom {
 
@@ -19,9 +18,16 @@ public interface MedicalSlotRepository extends JpaRepository<MedicalSlot, Long>,
                 FROM MedicalSlot ms
                 WHERE ms.medicalProcedure.id = :medicalProcedureId
                 AND ms.basicHealthUnit.id = :ubsId
+                AND ms.referenceMonth >= :startOfMonth
+                AND ms.referenceMonth < :startOfNextMonth
                 AND ms.currentSlots > 0
+                ORDER BY ms.currentSlots DESC
             """)
-    Optional<MedicalSlot> findAvailableSlotsByMedicalProcedureAndUBS(Long medicalProcedureId, Long ubsId);
+    List<MedicalSlot> findAvailableSlotsByMedicalProcedureAndUBS(
+            @Param("medicalProcedureId") Long medicalProcedureId,
+            @Param("ubsId") Long ubsId,
+            @Param("startOfMonth") YearMonth startOfMonth,
+            @Param("startOfNextMonth") YearMonth startOfNextMonth);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -54,7 +60,7 @@ public interface MedicalSlotRepository extends JpaRepository<MedicalSlot, Long>,
                 AND ms.currentSlots > 0
             """)
     List<MedicalSlot> findAllAvailableSlotsByReferenceMonth(
-            @Param("startOfMonth") LocalDate startOfMonth,
-            @Param("startOfNextMonth") LocalDate startOfNextMonth);
+            @Param("startOfMonth") YearMonth startOfMonth,
+            @Param("startOfNextMonth") YearMonth startOfNextMonth);
 
 }

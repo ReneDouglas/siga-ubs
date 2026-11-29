@@ -18,12 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Service
 public class MedicalSlotService {
@@ -103,23 +101,29 @@ public class MedicalSlotService {
         return medicalSlotRepository.findMedicalSlotsPaginated(null, page);
     }
 
+    /**
+     * Vagas do mês corrente com saldo, da maior para a menor. Pode haver mais de uma por
+     * procedimento e UBS, porque cada cadastro de lote cria uma nova linha.
+     */
     @Transactional(readOnly = true)
-    public Optional<MedicalSlot> findAvailableSlotsV2(MedicalSlot medicalSlot) {
+    public List<MedicalSlot> findCurrentMonthAvailableSlots(Long medicalProcedureId, Long ubsId) {
+        YearMonth current = YearMonth.now(clock);
         return medicalSlotRepository.findAvailableSlotsByMedicalProcedureAndUBS(
-                medicalSlot.getMedicalProcedure().getId(), medicalSlot.getBasicHealthUnit().getId());
+                medicalProcedureId, ubsId, current, current.plusMonths(1));
     }
 
     @Transactional(readOnly = true)
     public List<MedicalSlot> findAvailableSlotsByReferenceMonth() {
         YearMonth current = YearMonth.now(clock);
-        LocalDate startOfMonth = current.atDay(1);
-        LocalDate startOfNextMonth = current.plusMonths(1).atDay(1);
-        return medicalSlotRepository.findAllAvailableSlotsByReferenceMonth(startOfMonth, startOfNextMonth);
+        return medicalSlotRepository.findAllAvailableSlotsByReferenceMonth(current, current.plusMonths(1));
     }
 
+    /** Contemplações só podem consumir vagas do mês corrente. */
     @Transactional(readOnly = true)
-    public MedicalSlot findById(Long id) {
-        return medicalSlotRepository.findById(id).orElse(null);
+    public MedicalSlot findCurrentMonthSlot(Long id) {
+        return medicalSlotRepository.findById(id)
+                .filter(slot -> YearMonth.now(clock).equals(slot.getReferenceMonth()))
+                .orElse(null);
     }
 
     @Transactional

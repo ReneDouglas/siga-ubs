@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
-import java.util.Optional;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -172,16 +171,14 @@ public class QueueController {
         }
 
         Appointment appointment = appointmentResult.valor();
-        MedicalSlot medicalSlot = new MedicalSlot();
-        medicalSlot.setMedicalProcedure(appointment.getMedicalProcedure());
-        medicalSlot.setBasicHealthUnit(appointment.getPatient().getBasicHealthUnit());
-
         List<PatientOpenAppointmentDTO> patientOpenAppointments = appointmentService
                 .findPatientOpenAppointments(appointment.getPatient().getId());
         patientOpenAppointments.removeIf(openAppt -> openAppt.appointmentId().equals(id));
 
-        Optional<MedicalSlot> availableSlots = medicalSlotService.findAvailableSlotsV2(medicalSlot);
-        int quantity = availableSlots.map(MedicalSlot::getCurrentSlots).orElse(0);
+        List<MedicalSlot> availableSlots = medicalSlotService.findCurrentMonthAvailableSlots(
+                appointment.getMedicalProcedure().getId(),
+                appointment.getPatient().getBasicHealthUnit().getId());
+        int quantity = availableSlots.stream().mapToInt(MedicalSlot::getCurrentSlots).sum();
 
         model.addAttribute("selectedUBS", ubs);
         model.addAttribute("selectedSpecialty", specialty);
@@ -190,7 +187,8 @@ public class QueueController {
         model.addAttribute("appointment", appointment);
         model.addAttribute("isContemplated", false);
         model.addAttribute("availableSlots", quantity);
-        model.addAttribute("medicalSlotId", availableSlots.map(MedicalSlot::getId).orElse(null));
+        // A contemplação consome a vaga com maior saldo; as demais ficam para as próximas.
+        model.addAttribute("medicalSlotId", availableSlots.isEmpty() ? null : availableSlots.getFirst().getId());
         model.addAttribute("patientOpenAppointments", patientOpenAppointments);
 
         return "queueManagement/queueFragments/patientAppointment_info";

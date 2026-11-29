@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
@@ -133,18 +132,27 @@ class MedicalSlotServiceTest {
     }
 
     @Test
-    void deveDelegarBuscasParaRepository() {
-        var medicalSlot = slot(1L, ubs(1L, "UBS"),
-                procedure(10L, "Consulta", ProcedureType.CONSULTA, specialty(1L, "Cardiologia")),
-                5,
-                3);
-
-        medicalSlotService.findAvailableSlotsV2(medicalSlot);
+    void deveBuscarVagasDisponiveisSomenteNoMesCorrente() {
+        medicalSlotService.findCurrentMonthAvailableSlots(10L, 1L);
         medicalSlotService.findAvailableSlotsByReferenceMonth();
 
-        verify(medicalSlotRepository).findAvailableSlotsByMedicalProcedureAndUBS(10L, 1L);
+        verify(medicalSlotRepository).findAvailableSlotsByMedicalProcedureAndUBS(
+                10L, 1L, YearMonth.of(2026, 7), YearMonth.of(2026, 8));
         verify(medicalSlotRepository).findAllAvailableSlotsByReferenceMonth(
-                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 8, 1));
+                YearMonth.of(2026, 7), YearMonth.of(2026, 8));
+    }
+
+    @Test
+    void deveAceitarParaContemplacaoSomenteVagaDoMesCorrente() {
+        var julho = slot(1L, ubs(1L, "UBS"), null, 5, 3);
+        julho.setReferenceMonth(YearMonth.of(2026, 7));
+        var agosto = slot(2L, ubs(1L, "UBS"), null, 5, 3);
+        agosto.setReferenceMonth(YearMonth.of(2026, 8));
+        when(medicalSlotRepository.findById(1L)).thenReturn(Optional.of(julho));
+        when(medicalSlotRepository.findById(2L)).thenReturn(Optional.of(agosto));
+
+        assertThat(medicalSlotService.findCurrentMonthSlot(1L)).isSameAs(julho);
+        assertThat(medicalSlotService.findCurrentMonthSlot(2L)).isNull();
     }
 
     private MedicalSlotCommandDTO row(Long ubsId, Long procedureId, int totalSlots) {
