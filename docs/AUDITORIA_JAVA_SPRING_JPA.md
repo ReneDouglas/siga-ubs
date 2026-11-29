@@ -33,17 +33,17 @@ Os achados de maior impacto são:
 | S1 | Spring | Cache de manutenção ignorado por auto-invocação | **Alta** — ✅ corrigido | Baixo |
 | S2 | Spring/Java | JVM em UTC no Docker de produção | **Alta** — ✅ corrigido | Baixo |
 | S3 | Spring | Entidades JPA mutáveis guardadas em cache | Média | Médio |
-| S4 | Spring/JPA | Leituras sem `@Transactional(readOnly = true)` (dashboard: ~10 transações por tela) | Média | Baixo |
+| S4 | Spring/JPA | Leituras sem `@Transactional(readOnly = true)` (dashboard: ~10 transações por tela) | Média — ✅ corrigido | Baixo |
 | J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média | Médio |
 | V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média | Baixo |
 | J2 | Hibernate | `IDENTITY` desativa batch de INSERT | Baixa | — |
 | S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa | Baixo |
-| S6 | Spring | Injeção por setter remanescente | Baixa | Baixo |
-| S7 | Spring | Cache de tenants sem TTL e com chave vinda do `Host` | Baixa | Baixo |
+| S6 | Spring | Injeção por setter remanescente | Baixa — ◐ parcial | Baixo |
+| S7 | Spring | Cache sem TTL | Baixa — ✅ corrigido | Baixo |
 | V2 | JPA | Transação longa e `clearAutomatically` na rotina | Baixa | Médio |
 | J3 | Hibernate | `@DynamicUpdate` sem justificativa medida | Baixa | Baixo |
 | J4 | JPA | Padrão `(:p IS NULL OR …)` depende de `useServerPrepStmts=false` | Informativo | — |
-| L1–L3 | Java 21 | Pequenas modernizações de linguagem | Baixa | Baixo |
+| L1–L3 | Java 21 | Pequenas modernizações de linguagem (L1 e L2 corrigidos) | Baixa | Baixo |
 
 ## 3. Spring Boot / Spring Framework
 
@@ -101,6 +101,10 @@ Os métodos de repositório customizados (`*RepositoryCustomImpl`) que fazem 2�
 
 **Correção:** `@Transactional(readOnly = true)` nesses métodos, ou na classe com `@Transactional` explícito nas escritas. Prioridade: `loadDashboardData`.
 
+> **Status (29/11/2026): corrigido**, com duas ressalvas:
+> - Métodos de serviço que fazem uma única chamada a um repositório Spring Data já rodavam em transação somente-leitura (herdada do `SimpleJpaRepository`). Neles a anotação só move a fronteira para o serviço; o ganho real fica nos métodos com várias consultas, sobretudo `loadDashboardData`.
+> - `AdminSmsUserService.find*` **não** foi anotado: ele troca o `TenantContextHolder` antes de abrir a transação via `TransactionTemplate`. Um `@Transactional` no método abriria a sessão antes da troca, com o tenant errado. `TenantSessionService.list*` (só JDBC e Spring Session) e `TenantManagementService.getStatuses` (sem acesso a banco) também ficaram de fora.
+
 ### S5 — Spring Retry → resiliência nativa do Spring Framework 7 (Baixa, usável agora)
 
 O `spring-retry` 2.0.12 está fixado manualmente (`pom.xml:101`), junto com `spring-aspects` (`pom.xml:106`), que hoje só serve ao retry: não há nenhum `@Aspect` no projeto. O Spring Framework 7.0.5, já presente, oferece `org.springframework.resilience.annotation.@Retryable`, `@EnableResilientMethods` e `org.springframework.core.retry.RetryTemplate`.
@@ -114,11 +118,15 @@ Os três `@Autowired` que sobraram ficam em setters:
 - `BasicHealthUnitService.setSystemUserService` (`:42`) esconde um **ciclo** `BasicHealthUnitService ↔ SystemUserService`. Resolver o ciclo extraindo a operação compartilhada (salvar usuários e expirar sessões) para um terceiro serviço, ou deixando o `BasicHealthUnitService` usar `SystemUserRepository` diretamente.
 - `PatientRepositoryCustomImpl.setValidationUtils` (`:30`) e `SystemUserRepositoryImpl.setValidationUtils` (`:32`) injetam um bean sem estado cuja única função é verificar se um valor está vazio. Tornar `ValidationUtils.attrIsNotNull` estático (ver L1), ou usar `org.springframework.util.ObjectUtils.isEmpty`, elimina os dois setters.
 
-### S7 — Cache de tenants sem TTL e com chave vinda do `Host` (Baixa)
+> **Status (29/11/2026): parcial.** `ValidationUtils` virou utilitário estático e os dois setters dos repositórios foram removidos. O ciclo `BasicHealthUnitService ↔ SystemUserService` continua pendente.
 
-`TenantResolverService.findContextBySlug`/`findActiveContextBySlug` usa `unless = "#result == null"`. Como `Optional.empty()` não é `null`, slugs inexistentes também são cacheados. A chave vem do cabeçalho `Host`, e o cache tem `maximumSize=500` sem expiração, então hosts arbitrários podem expulsar entradas legítimas. Alterações feitas direto no banco só aparecem depois de reiniciar a aplicação.
+### S7 — Cache sem TTL (Baixa)
 
-**Correção:** `unless = "#result == null || #result.isEmpty()"` e `expireAfterWrite` (ex.: 10 min) no `spring.cache.caffeine.spec`. Já existe `TenantResolverCacheTest` para cobrir isso.
+O `spring.cache.caffeine.spec` tinha só `maximumSize=500`, sem expiração. Alterações feitas direto no banco só apareciam depois de reiniciar a aplicação.
+
+> **Correção da revisão:** a versão anterior deste item dizia que `unless = "#result == null"` deixava slugs inexistentes no cache, porque `Optional.empty()` não é `null`. **Isso estava errado:** o Spring Cache desembrulha `Optional` antes de avaliar `unless`, então `#result` já é o `TenantContext` ou `null`, e resultados vazios nunca foram cacheados. O teste `TenantResolverCacheTest.naoDeveCachearSlugInexistente` documenta esse comportamento.
+
+> **Status (29/11/2026): corrigido.** Adicionado `expireAfterWrite=10m` ao `spring.cache.caffeine.spec`, que vale para todos os caches (`tenants`, `especialidades`, `ubs`, `systemMaintenance`).
 
 ## 4. Concorrência e virtual threads (Java 21)
 
@@ -206,9 +214,13 @@ public static boolean attrIsNotNull(Object attr) {
 
 Tornar o método estático também resolve dois itens de S6.
 
+> **Status (29/11/2026): corrigido.**
+
 ### L2 — `QueueController.loadProcedures` (`:452`)
 
 O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido**, e uma entrada inválida vira cirurgia sem erro. Converter com `ProcedureType.valueOf(procedureType)`, rejeitando o valor inválido com 400, e passar o enum direto para `findBySpecialtyIdAndProcedureType`. O `if/else` some.
+
+> **Status (29/11/2026): corrigido.** O mesmo padrão existia em `MedicalSlotController.loadProcedure` e `AppointmentController.loadPrioritiesByProcedure`. Nos três, o `@RequestParam` passou a ser `ProcedureType`: o Spring converte o valor e responde 400 quando ele é inválido.
 
 ### L3 — Miudezas
 
@@ -224,8 +236,7 @@ O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido*
 ## 8. Plano sugerido
 
 1. ~~**S1 e S2**~~: corrigidos em 29/11/2026.
-2. **S4**: começando por `loadDashboardData`.
-3. **S7, L1/S6, L2**: ajustes pontuais.
+2. ~~**S4**~~ e ~~**S7, L1/S6, L2**~~: corrigidos em 29/11/2026, junto com o guard da fila v2 para usuário sem UBS (`QueueController.findQueueV2`).
 4. **J1**: incremental, uma entidade por vez, guiada pelo `RepositoryPerformanceContractTest`.
 5. **S3, S5, V2, J3**: conforme oportunidade.
 6. **V1**: medir com JFR antes de qualquer mudança.
