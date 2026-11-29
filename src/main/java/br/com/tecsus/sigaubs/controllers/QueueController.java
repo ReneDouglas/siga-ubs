@@ -76,6 +76,14 @@ public class QueueController {
         return "queueManagement/queue_management";
     }
 
+    // Sem @PreAuthorize de propósito: a fila v2 fica visível para qualquer usuário autenticado
+    // (ATENDENTE, ENFERMEIRO, ACS, USER), não só ADMIN/SMS. Contemplar continua restrito
+    // (/queue-management/v2/contemplate exige ADMIN/SMS).
+    // Pontos de atenção desta decisão (valem também para /v2/search e /v2/paginated):
+    //  - A fila exibe o nome do paciente (dado pessoal, LGPD) para todos esses perfis.
+    //  - Para quem não é ADMIN/SMS, o filtro de UBS é forçado para a UBS do usuário logado.
+    //    Se o usuário não tiver UBS vinculada (getBasicHealthUnitId() == null), o filtro vira null
+    //    e a consulta devolve a fila de TODAS as UBS do tenant.
     @GetMapping("/queue-management/v2")
     public String getQueuePageV2(Model model,
             @RequestParam(required = false) Long basicHealthUnit,
@@ -159,6 +167,7 @@ public class QueueController {
         return "queueManagement/queue_management";
     }
 
+    // Sem @PreAuthorize de propósito: ver comentário em getQueuePageV2.
     @GetMapping("/queue-management/v2/search")
     public String searchOpenAppointmentsQueueV2(@RequestParam(required = false) Long basicHealthUnit,
             @RequestParam(required = false) Long specialty,
@@ -238,6 +247,7 @@ public class QueueController {
         return "queueManagement/queue_management";
     }
 
+    // Sem @PreAuthorize de propósito: ver comentário em getQueuePageV2.
     @GetMapping("/queue-management/v2/paginated")
     public String getOpenAppointmentsQueuePaginatedV2(Model model,
             @RequestParam(value = "page", defaultValue = "0", required = false) int page,
@@ -421,6 +431,7 @@ public class QueueController {
         return "redirect:" + redirectUrl.build().toUriString();
     }
 
+    // Sem @PreAuthorize de propósito: só lista procedimentos (sem dado de paciente).
     @GetMapping(value = "/queue-management/v2/procedures", produces = MediaType.TEXT_HTML_VALUE)
     public String loadProcedure(@RequestParam("procedureType") String procedureType,
             @RequestParam("specialty") Long specialtyId,
@@ -432,6 +443,7 @@ public class QueueController {
         return "queueManagement/queueFragments/medical_procedures_dropdown";
     }
 
+    // Sem @PreAuthorize de propósito: apenas redireciona para /queue-management/v2.
     @GetMapping("/queue-management/v2/clear")
     public String clearSearch() {
         return "redirect:/queue-management/v2";
