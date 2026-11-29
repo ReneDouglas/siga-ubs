@@ -106,6 +106,6 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     }
 
     private boolean isGlobalMaintenanceEnabled() {
-        return systemMaintenanceService.isEnabled();
+        return systemMaintenanceService.getCurrent().isEnabled();
     }
 }

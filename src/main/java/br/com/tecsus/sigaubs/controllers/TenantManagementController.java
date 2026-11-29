@@ -175,7 +175,7 @@ public class TenantManagementController {
             @AuthenticationPrincipal SystemUserDetails loggedUser,
             RedirectAttributes redirectAttributes) {
         try {
-            boolean wasEnabled = systemMaintenanceService.isEnabled();
+            boolean wasEnabled = systemMaintenanceService.getCurrent().isEnabled();
             systemMaintenanceService.update(enabled, message, endDate, loggedUser);
             if (!wasEnabled && Boolean.TRUE.equals(enabled)) {
                 tenantSessionService.expireTenantScopedSessions();

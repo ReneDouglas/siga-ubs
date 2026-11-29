@@ -1,5 +1,6 @@
 package br.com.tecsus.sigaubs.tenancy;
 
+import br.com.tecsus.sigaubs.entities.SystemMaintenance;
 import br.com.tecsus.sigaubs.services.SystemMaintenanceService;
 import br.com.tecsus.sigaubs.entities.Tenant;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
@@ -77,7 +78,7 @@ class TenantInfrastructureTest {
                 .thenReturn(new TenantResolverService.SlugResolution(Optional.of("afogados"), false));
         when(resolver.findActiveContextBySlug("afogados")).thenReturn(Optional.of(new TenantContext(1L, "afogados")));
 
-        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, mock(SystemMaintenanceService.class));
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, maintenance(false));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.addHeader("Host", "afogados.localhost");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -90,13 +91,34 @@ class TenantInfrastructureTest {
     }
 
     @Test
+    void filtroDeResolucaoDeveEncaminharParaManutencaoGlobal() throws Exception {
+        TenantResolverService resolver = mock(TenantResolverService.class);
+        when(resolver.resolveSlug(null, "afogados.localhost"))
+                .thenReturn(new TenantResolverService.SlugResolution(Optional.of("afogados"), false));
+        when(resolver.findContextBySlug("afogados")).thenReturn(Optional.of(new TenantContext(1L, "afogados")));
+
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, maintenance(true));
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        request.addHeader("Host", "afogados.localhost");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(response.getForwardedUrl()).isEqualTo("/maintenance");
+        assertThat(request.getAttribute("maintenanceMessage")).isEqualTo("Manutenção programada");
+        verify(chain, never()).doFilter(request, response);
+    }
+
+    @Test
     void filtroDeResolucaoDeveBloquearTenantInexistenteERootSemTenant() throws Exception {
         TenantResolverService resolver = mock(TenantResolverService.class);
         when(resolver.resolveSlug(null, "inexistente.localhost"))
                 .thenReturn(new TenantResolverService.SlugResolution(Optional.of("inexistente"), false));
         when(resolver.findActiveContextBySlug("inexistente")).thenReturn(Optional.empty());
 
-        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, mock(SystemMaintenanceService.class));
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, maintenance(false));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.addHeader("Host", "inexistente.localhost");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -124,7 +146,7 @@ class TenantInfrastructureTest {
         when(resolver.resolveSlug("caruaru", "afogados.localhost"))
                 .thenReturn(new TenantResolverService.SlugResolution(Optional.empty(), true));
 
-        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, mock(SystemMaintenanceService.class));
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, maintenance(false));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/css/app.css");
         request.addHeader("Host", "localhost");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -169,5 +191,14 @@ class TenantInfrastructureTest {
 
         assertThat(response.getStatus()).isEqualTo(403);
         verify(chain, never()).doFilter(request, response);
+    }
+
+    private static SystemMaintenanceService maintenance(boolean enabled) {
+        SystemMaintenance current = SystemMaintenance.disabled();
+        current.setEnabled(enabled);
+        current.setMessage("Manutenção programada");
+        SystemMaintenanceService service = mock(SystemMaintenanceService.class);
+        when(service.getCurrent()).thenReturn(current);
+        return service;
     }
 }

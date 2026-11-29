@@ -27,10 +27,6 @@ public class SystemMaintenanceService {
                 .orElseGet(SystemMaintenance::disabled);
     }
 
-    public boolean isEnabled() {
-        return getCurrent().isEnabled();
-    }
-
     @CacheEvict(value = CacheNames.SYSTEM_MAINTENANCE, allEntries = true)
     @Transactional
     public SystemMaintenance update(Boolean enabled,
