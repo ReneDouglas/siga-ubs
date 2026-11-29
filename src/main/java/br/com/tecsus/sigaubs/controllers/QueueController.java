@@ -10,7 +10,9 @@ import br.com.tecsus.sigaubs.services.*;
 import br.com.tecsus.sigaubs.utils.PaginationPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -81,9 +83,8 @@ public class QueueController {
     // (/queue-management/v2/contemplate exige ADMIN/SMS).
     // Pontos de atenção desta decisão (valem também para /v2/search e /v2/paginated):
     //  - A fila exibe o nome do paciente (dado pessoal, LGPD) para todos esses perfis.
-    //  - Para quem não é ADMIN/SMS, o filtro de UBS é forçado para a UBS do usuário logado.
-    //    Se o usuário não tiver UBS vinculada (getBasicHealthUnitId() == null), o filtro vira null
-    //    e a consulta devolve a fila de TODAS as UBS do tenant.
+    //  - Para quem não é ADMIN/SMS, o filtro de UBS é forçado para a UBS do usuário logado; sem UBS
+    //    vinculada, findQueueV2 devolve a fila vazia (um filtro null traria todas as UBS do tenant).
     @GetMapping("/queue-management/v2")
     public String getQueuePageV2(Model model,
             @RequestParam(required = false) Long basicHealthUnit,
@@ -107,12 +108,8 @@ public class QueueController {
 
         model.addAttribute("specialties", specialtyService.findSpecialties());
 
-        var queuePage = appointmentService
-                .findOpenAppointmentsQueuePaginatedV2(
-                        basicHealthUnit,
-                        specialty,
-                        medicalProcedure,
-                        PaginationPolicy.defaultPageRequest());
+        var queuePage = findQueueV2(isAdminOrSms, basicHealthUnit, specialty, medicalProcedure,
+                PaginationPolicy.defaultPageRequest());
 
         model.addAttribute("queuePage", queuePage);
         model.addAttribute("selectedUBS", basicHealthUnit);
@@ -183,12 +180,8 @@ public class QueueController {
             basicHealthUnit = loggedUser.getBasicHealthUnitId();
         }
 
-        var queuePage = appointmentService
-                .findOpenAppointmentsQueuePaginatedV2(
-                        basicHealthUnit,
-                        specialty,
-                        medicalProcedure,
-                        PaginationPolicy.defaultPageRequest());
+        var queuePage = findQueueV2(isAdminOrSms, basicHealthUnit, specialty, medicalProcedure,
+                PaginationPolicy.defaultPageRequest());
 
         model.addAttribute("selectedUBS", basicHealthUnit);
         model.addAttribute("basicHealthUnits", basicHealthUnitService.findAllUBS());
@@ -271,12 +264,8 @@ public class QueueController {
         model.addAttribute("selectedMedicalProcedure", medicalProcedure);
         model.addAttribute("selectedProcedureType", procedureType);
 
-        model.addAttribute("queuePage", appointmentService
-                .findOpenAppointmentsQueuePaginatedV2(
-                        ubs,
-                        specialty,
-                        medicalProcedure,
-                        PaginationPolicy.pageRequest(page, size)));
+        model.addAttribute("queuePage", findQueueV2(isAdminOrSms, ubs, specialty, medicalProcedure,
+                PaginationPolicy.pageRequest(page, size)));
 
         return "queueManagement/queueFragments/queue_datatable";
     }
@@ -447,6 +436,15 @@ public class QueueController {
     @GetMapping("/queue-management/v2/clear")
     public String clearSearch() {
         return "redirect:/queue-management/v2";
+    }
+
+    // Sem UBS vinculada, quem não é ADMIN/SMS recebe a fila vazia: ubsId null removeria o filtro de UBS.
+    private Page<PatientOpenAppointmentDTO> findQueueV2(boolean isAdminOrSms, Long ubs, Long specialty,
+            Long medicalProcedure, Pageable pageable) {
+        if (!isAdminOrSms && ubs == null) {
+            return Page.empty(pageable);
+        }
+        return appointmentService.findOpenAppointmentsQueuePaginatedV2(ubs, specialty, medicalProcedure, pageable);
     }
 
     private void addFilterOptions(Model model) {

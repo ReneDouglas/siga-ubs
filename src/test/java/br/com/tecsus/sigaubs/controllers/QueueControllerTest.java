@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
@@ -37,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -105,6 +107,19 @@ class QueueControllerTest {
         assertThat(model.get("basicHealthUnits")).isEqualTo(List.of(ubs));
         assertThat(model.get("selectedUBS")).isEqualTo(1L);
         verify(appointmentService).findOpenAppointmentsQueuePaginatedV2(eq(1L), eq(2L), eq(null), any(Pageable.class));
+    }
+
+    @Test
+    void deveDevolverFilaV2VaziaParaUsuarioSemUbs() {
+        var user = ubsUser(null);
+        var model = model();
+
+        controller.getQueuePageV2(model, 99L, 2L, null, null, user);
+        controller.searchOpenAppointmentsQueueV2(99L, 2L, null, null, model(), user);
+        controller.getOpenAppointmentsQueuePaginatedV2(model(), 0, 5, 99L, 2L, null, null, user);
+
+        assertThat(((Page<?>) model.get("queuePage")).getContent()).isEmpty();
+        verify(appointmentService, never()).findOpenAppointmentsQueuePaginatedV2(any(), any(), any(), any());
     }
 
     @Test
