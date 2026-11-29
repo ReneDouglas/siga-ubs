@@ -85,25 +85,19 @@ public class AppointmentController {
     }
 
     @GetMapping(value = "/appointment-management/procedures", produces = MediaType.TEXT_HTML_VALUE)
-    public String loadPrioritiesByProcedure(@RequestParam("procedureType") String procedureType,
+    public String loadPrioritiesByProcedure(@RequestParam("procedureType") ProcedureType procedureType,
                                             @RequestParam("specialty") Long specialtyId,
                                             @RequestParam(name = "slot", required = false, defaultValue = "false") boolean fromMedicalSlotPage,
                                             Model model) {
 
-        List<MedicalProcedure> procedures;
         List<Priorities> priorities = List.of(Priorities.ELETIVO, Priorities.URGENCIA);
-
-        if (procedureType.equals(ProcedureType.CONSULTA.toString())) {
-            procedures = appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.CONSULTA);
+        if (procedureType == ProcedureType.CONSULTA) {
             priorities = List.of(Priorities.ELETIVO, Priorities.URGENCIA, Priorities.RETORNO);
             model.addAttribute("isConsultation", true);
-        } else if (procedureType.equals(ProcedureType.EXAME.toString())){
-            procedures = appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.EXAME);
-        } else {
-            procedures = appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.CIRURGIA);
         }
 
-        model.addAttribute("procedures", procedures);
+        model.addAttribute("procedures",
+                appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, procedureType));
         model.addAttribute("priorities", priorities);
         return "appointmentManagement/appointmentFragments/procedure_priority_dropdown";
     }

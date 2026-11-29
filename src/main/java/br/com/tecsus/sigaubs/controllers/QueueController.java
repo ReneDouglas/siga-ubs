@@ -433,12 +433,12 @@ public class QueueController {
 
     // Sem @PreAuthorize de propósito: só lista procedimentos (sem dado de paciente).
     @GetMapping(value = "/queue-management/v2/procedures", produces = MediaType.TEXT_HTML_VALUE)
-    public String loadProcedure(@RequestParam("procedureType") String procedureType,
+    public String loadProcedure(@RequestParam("procedureType") ProcedureType procedureType,
             @RequestParam("specialty") Long specialtyId,
             Model model) {
 
-        List<MedicalProcedure> procedures = loadProcedures(procedureType, specialtyId);
-        model.addAttribute("procedures", procedures);
+        model.addAttribute("procedures",
+                appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, procedureType));
 
         return "queueManagement/queueFragments/medical_procedures_dropdown";
     }
@@ -447,16 +447,6 @@ public class QueueController {
     @GetMapping("/queue-management/v2/clear")
     public String clearSearch() {
         return "redirect:/queue-management/v2";
-    }
-
-    private List<MedicalProcedure> loadProcedures(String procedureType, Long specialtyId) {
-        if (procedureType.equals(ProcedureType.CONSULTA.toString())) {
-            return appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.CONSULTA);
-        } else if (procedureType.equals(ProcedureType.EXAME.toString())) {
-            return appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.EXAME);
-        } else {
-            return appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.CIRURGIA);
-        }
     }
 
     private void addFilterOptions(Model model) {

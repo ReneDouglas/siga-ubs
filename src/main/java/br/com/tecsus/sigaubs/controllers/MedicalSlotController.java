@@ -131,22 +131,15 @@ public class MedicalSlotController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
     @GetMapping(value = "/medicalSlot-management/procedures", produces = MediaType.TEXT_HTML_VALUE)
-    public String loadProcedure(@RequestParam("procedureType") String procedureType,
+    public String loadProcedure(@RequestParam("procedureType") ProcedureType procedureType,
             @RequestParam("specialty") Long specialtyId,
             Model model) {
 
-        List<MedicalProcedure> procedures;
-
-        if (procedureType.equals(ProcedureType.CONSULTA.toString())) {
-            procedures = appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.CONSULTA);
+        if (procedureType == ProcedureType.CONSULTA) {
             model.addAttribute("isConsultation", true);
-        } else if (procedureType.equals(ProcedureType.EXAME.toString())) {
-            procedures = appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.EXAME);
-        } else {
-            procedures = appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, ProcedureType.CIRURGIA);
         }
-
-        model.addAttribute("procedures", procedures);
+        model.addAttribute("procedures",
+                appointmentService.findBySpecialtyIdAndProcedureType(specialtyId, procedureType));
 
         return "medicalSlotManagement/medicalSlotFragments/medicalProcedures";
     }

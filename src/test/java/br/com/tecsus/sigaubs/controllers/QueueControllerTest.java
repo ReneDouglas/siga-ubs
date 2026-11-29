@@ -175,14 +175,14 @@ class QueueControllerTest {
                 .thenReturn(List.of(procedure));
         var model = model();
 
-        assertThat(controller.loadProcedure("CONSULTA", 2L, model))
+        assertThat(controller.loadProcedure(ProcedureType.CONSULTA, 2L, model))
                 .isEqualTo("queueManagement/queueFragments/medical_procedures_dropdown");
         assertThat(model.get("procedures")).isEqualTo(List.of(procedure));
 
-        controller.loadProcedure("EXAME", 2L, model());
+        controller.loadProcedure(ProcedureType.EXAME, 2L, model());
         verify(appointmentService).findBySpecialtyIdAndProcedureType(2L, ProcedureType.EXAME);
 
-        controller.loadProcedure("CIRURGIA", 2L, model());
+        controller.loadProcedure(ProcedureType.CIRURGIA, 2L, model());
         verify(appointmentService).findBySpecialtyIdAndProcedureType(2L, ProcedureType.CIRURGIA);
     }
 

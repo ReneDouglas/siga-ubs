@@ -102,16 +102,16 @@ class AppointmentControllerTest {
                 .thenReturn(List.of(procedure));
         var model = model();
 
-        assertThat(controller.loadPrioritiesByProcedure("CONSULTA", 2L, false, model))
+        assertThat(controller.loadPrioritiesByProcedure(ProcedureType.CONSULTA, 2L, false, model))
                 .isEqualTo("appointmentManagement/appointmentFragments/procedure_priority_dropdown");
         assertThat(model.get("procedures")).isEqualTo(List.of(procedure));
         assertThat(model.get("priorities")).isEqualTo(List.of(Priorities.ELETIVO, Priorities.URGENCIA, Priorities.RETORNO));
         assertThat(model.get("isConsultation")).isEqualTo(true);
 
-        controller.loadPrioritiesByProcedure("EXAME", 2L, false, model());
+        controller.loadPrioritiesByProcedure(ProcedureType.EXAME, 2L, false, model());
         verify(appointmentService).findBySpecialtyIdAndProcedureType(2L, ProcedureType.EXAME);
 
-        controller.loadPrioritiesByProcedure("CIRURGIA", 2L, false, model());
+        controller.loadPrioritiesByProcedure(ProcedureType.CIRURGIA, 2L, false, model());
         verify(appointmentService).findBySpecialtyIdAndProcedureType(2L, ProcedureType.CIRURGIA);
     }
 
