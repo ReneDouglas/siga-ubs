@@ -297,19 +297,21 @@ public class DashboardRepository {
         /**
          * Q6: Total de contemplados hoje.
          */
-        public Long countTodayContemplations() {
+        public Long countTodayContemplations(LocalDate today) {
                 Long tenantId = TenantContextHolder.getRequiredTenantId();
 
                 String sql = """
                                 SELECT COUNT(c.id)
                                 FROM contemplations c
                                 WHERE c.tenant_id = :tenantId
-                                AND c.contemplation_date >= CURDATE()
-                                AND c.contemplation_date < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+                                AND c.contemplation_date >= :startOfDay
+                                AND c.contemplation_date < :startOfNextDay
                                 """;
 
                 Object result = em.createNativeQuery(sql)
                                 .setParameter("tenantId", tenantId)
+                                .setParameter("startOfDay", today.atStartOfDay())
+                                .setParameter("startOfNextDay", today.plusDays(1).atStartOfDay())
                                 .getSingleResult();
                 return ((Number) result).longValue();
         }

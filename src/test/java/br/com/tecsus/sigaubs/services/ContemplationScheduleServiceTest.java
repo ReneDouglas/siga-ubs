@@ -17,8 +17,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -43,6 +45,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ContemplationScheduleServiceTest {
+
+    // Os cenários de prioridade montam datas relativas ao instante atual.
+    private static final Clock SYSTEM_CLOCK = Clock.system(ZoneId.of("America/Sao_Paulo"));
 
     @AfterEach
     void tearDown() {
@@ -105,7 +110,8 @@ class ContemplationScheduleServiceTest {
                 mock(AppointmentStatusHistoryService.class),
                 tenantResolverService,
                 transactionTemplate(),
-                executionService)
+                executionService,
+                SYSTEM_CLOCK)
                 .executeContemplation();
 
         verify(executionService).complete(lease);
@@ -131,7 +137,8 @@ class ContemplationScheduleServiceTest {
                 mock(AppointmentStatusHistoryService.class),
                 tenantResolverService,
                 transactionTemplate(),
-                executionService)
+                executionService,
+                SYSTEM_CLOCK)
                 .executeContemplation();
 
         verify(medicalSlotService, never()).findAvailableSlotsByReferenceMonth();
@@ -257,7 +264,7 @@ class ContemplationScheduleServiceTest {
         when(executionService.newRenewalSchedule())
                 .thenReturn(new ContemplationJobExecutionService.RenewalSchedule(java.time.Duration.ofMinutes(10)));
         return new ContemplationScheduleService(medicalSlotService, appointmentService, contemplationService,
-                historyService, tenantResolverService, transactionTemplate, executionService);
+                historyService, tenantResolverService, transactionTemplate, executionService, SYSTEM_CLOCK);
     }
 
     private TransactionTemplate transactionTemplate() {

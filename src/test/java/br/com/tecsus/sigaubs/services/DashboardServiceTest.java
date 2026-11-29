@@ -5,12 +5,15 @@ import br.com.tecsus.sigaubs.entities.ContemplationJobExecution;
 import br.com.tecsus.sigaubs.repositories.DashboardRepository;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -30,8 +33,16 @@ class DashboardServiceTest {
     @Mock
     private ContemplationJobExecutionService jobExecutionService;
 
-    @InjectMocks
+    // 31/07/2026 22:30 em São Paulo = 01/08/2026 01:30 em UTC: dia e mês diferem entre os fusos.
+    private static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2026-08-01T01:30:00Z"), ZoneId.of("America/Sao_Paulo"));
+
     private DashboardService dashboardService;
+
+    @BeforeEach
+    void setUp() {
+        dashboardService = new DashboardService(dashboardRepository, jobExecutionService, CLOCK);
+    }
 
     @AfterEach
     void tearDown() {
@@ -48,7 +59,7 @@ class DashboardServiceTest {
                 LocalDateTime.of(2026, 7, 24, 18, 30));
         when(jobExecutionService.findLatestForTenant(1L))
                 .thenReturn(Optional.of(execution));
-        when(dashboardRepository.countTodayContemplations()).thenReturn(3L);
+        when(dashboardRepository.countTodayContemplations(LocalDate.of(2026, 7, 31))).thenReturn(3L);
 
         var dashboard = dashboardService.loadDashboardData();
 
@@ -56,7 +67,7 @@ class DashboardServiceTest {
         assertThat(dashboard.contemplationStatus().startTime()).isEqualTo("24/07/2026 18:00");
         assertThat(dashboard.contemplationStatus().endTime()).isEqualTo("24/07/2026 18:15");
         assertThat(dashboard.contemplationStatus().totalContemplatedToday()).isEqualTo(3L);
-        verify(dashboardRepository).findAllUBSSummaries(any(), any());
+        verify(dashboardRepository).findAllUBSSummaries(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 8, 1));
         verify(dashboardRepository).findDailyAppointments();
         verify(dashboardRepository).findMonthlyOpenAppointments();
         verify(dashboardRepository).findMonthlyContemplations();
@@ -69,15 +80,14 @@ class DashboardServiceTest {
     @Test
     void deveSinalizarRunningComLeaseExpiradaComoInterrompido() {
         TenantContextHolder.setTenant(2L, "caruaru");
-        LocalDateTime expiredAt = LocalDateTime.now(
-                ZoneId.of("America/Sao_Paulo")).minusMinutes(1);
+        LocalDateTime expiredAt = LocalDateTime.now(CLOCK).minusMinutes(1);
         when(jobExecutionService.findLatestForTenant(2L))
                 .thenReturn(Optional.of(execution(
                         "RUNNING",
                         expiredAt.minusMinutes(30),
                         null,
                         expiredAt)));
-        when(dashboardRepository.countTodayContemplations()).thenReturn(0L);
+        when(dashboardRepository.countTodayContemplations(any())).thenReturn(0L);
 
         var status = dashboardService.loadDashboardData().contemplationStatus();
 
@@ -92,7 +102,7 @@ class DashboardServiceTest {
         TenantContextHolder.setTenant(1L, "afogados");
         when(jobExecutionService.findLatestForTenant(1L))
                 .thenReturn(Optional.empty());
-        when(dashboardRepository.countTodayContemplations()).thenReturn(0L);
+        when(dashboardRepository.countTodayContemplations(any())).thenReturn(0L);
 
         var status = dashboardService.loadDashboardData().contemplationStatus();
 

@@ -9,14 +9,18 @@ import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.repositories.BasicHealthUnitRepository;
 import br.com.tecsus.sigaubs.repositories.MedicalProcedureRepository;
 import br.com.tecsus.sigaubs.repositories.MedicalSlotRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,8 +47,17 @@ class MedicalSlotServiceTest {
     @Mock
     private MedicalProcedureRepository medicalProcedureRepository;
 
-    @InjectMocks
+    // 31/07/2026 22:30 em São Paulo = 01/08/2026 01:30 em UTC: dia e mês diferem entre os fusos.
+    private static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2026-08-01T01:30:00Z"), ZoneId.of("America/Sao_Paulo"));
+
     private MedicalSlotService medicalSlotService;
+
+    @BeforeEach
+    void setUp() {
+        medicalSlotService = new MedicalSlotService(
+                medicalSlotRepository, basicHealthUnitRepository, medicalProcedureRepository, CLOCK);
+    }
 
     @Test
     void deveRegistrarLoteDeVagasParaMesmaUbs() {
@@ -133,7 +146,8 @@ class MedicalSlotServiceTest {
         verify(medicalSlotRepository).findByMedicalProcedureAndBasicHealthUnitAndContemplationsIsNull(
                 medicalSlot.getMedicalProcedure(), medicalSlot.getBasicHealthUnit());
         verify(medicalSlotRepository).findAvailableSlotsByMedicalProcedureAndUBS(10L, 1L);
-        verify(medicalSlotRepository).findAllAvailableSlotsByReferenceMonth(any(), any());
+        verify(medicalSlotRepository).findAllAvailableSlotsByReferenceMonth(
+                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 8, 1));
     }
 
     private MedicalSlotCommandDTO row(Long ubsId, Long procedureId, int totalSlots) {

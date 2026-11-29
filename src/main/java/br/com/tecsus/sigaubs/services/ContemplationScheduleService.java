@@ -15,9 +15,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +29,6 @@ public class ContemplationScheduleService {
     private static final Logger log = LoggerFactory.getLogger(ContemplationScheduleService.class);
 
     private static final int NEXT_PATIENT = 1;
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
 
     private final MedicalSlotService medicalSlotService;
     private final AppointmentService appointmentService;
@@ -38,6 +37,7 @@ public class ContemplationScheduleService {
     private final TenantResolverService tenantResolverService;
     private final TransactionTemplate transactionTemplate;
     private final ContemplationJobExecutionService executionService;
+    private final Clock clock;
 
     public ContemplationScheduleService(MedicalSlotService medicalSlotService,
             AppointmentService appointmentService,
@@ -45,7 +45,8 @@ public class ContemplationScheduleService {
             AppointmentStatusHistoryService appointmentStatusHistoryService,
             TenantResolverService tenantResolverService,
             TransactionTemplate transactionTemplate,
-            ContemplationJobExecutionService executionService) {
+            ContemplationJobExecutionService executionService,
+            Clock clock) {
         this.medicalSlotService = medicalSlotService;
         this.appointmentService = appointmentService;
         this.contemplationService = contemplationService;
@@ -53,11 +54,12 @@ public class ContemplationScheduleService {
         this.tenantResolverService = tenantResolverService;
         this.transactionTemplate = transactionTemplate;
         this.executionService = executionService;
+        this.clock = clock;
     }
 
     public void executeContemplation() {
         var tenants = tenantResolverService.findActiveTenants();
-        LocalDate executionDate = LocalDate.now(BUSINESS_ZONE);
+        LocalDate executionDate = LocalDate.now(clock);
         LocalDateTime windowStart = executionDate.atStartOfDay();
         String executionKey = "contemplation:" + executionDate;
 
@@ -111,7 +113,7 @@ public class ContemplationScheduleService {
 
     private void executeContemplationForCurrentTenant(Runnable heartbeat) {
         heartbeat.run();
-        YearMonth referenceMonth = YearMonth.now();
+        YearMonth referenceMonth = YearMonth.now(clock);
         var availableSlots = medicalSlotService.findAvailableSlotsByReferenceMonth();
 
         log.info("==> Carregando todas as vagas disponíveis");
@@ -225,7 +227,7 @@ public class ContemplationScheduleService {
             PatientOpenAppointmentDTO nextPatient) {
 
         if (QueuePriorityPolicy.hasLongWaitingTime(
-                currentPatient.requestDate(), LocalDateTime.now())) {
+                currentPatient.requestDate(), LocalDateTime.now(clock))) {
             return Priorities.MAIS_DE_QUATRO_MESES;
         } else if (currentPatient.priority().getValue() < nextPatient.priority().getValue()) {
             return currentPatient.priority();

@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -32,13 +33,16 @@ public class MedicalSlotService {
     private final MedicalSlotRepository medicalSlotRepository;
     private final BasicHealthUnitRepository basicHealthUnitRepository;
     private final MedicalProcedureRepository medicalProcedureRepository;
+    private final Clock clock;
 
     public MedicalSlotService(MedicalSlotRepository medicalSlotRepository,
             BasicHealthUnitRepository basicHealthUnitRepository,
-            MedicalProcedureRepository medicalProcedureRepository) {
+            MedicalProcedureRepository medicalProcedureRepository,
+            Clock clock) {
         this.medicalSlotRepository = medicalSlotRepository;
         this.basicHealthUnitRepository = basicHealthUnitRepository;
         this.medicalProcedureRepository = medicalProcedureRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -87,7 +91,7 @@ public class MedicalSlotService {
             slot.setBasicHealthUnit(basicHealthUnit);
             slot.setMedicalProcedure(procedure);
             slot.setCreationUser(loggedUser.getName());
-            slot.setCreationDate(LocalDateTime.now());
+            slot.setCreationDate(LocalDateTime.now(clock));
             slots.add(slot);
         }
         medicalSlotRepository.saveAll(slots);
@@ -109,7 +113,7 @@ public class MedicalSlotService {
     }
 
     public List<MedicalSlot> findAvailableSlotsByReferenceMonth() {
-        YearMonth current = YearMonth.now();
+        YearMonth current = YearMonth.now(clock);
         LocalDate startOfMonth = current.atDay(1);
         LocalDate startOfNextMonth = current.plusMonths(1).atDay(1);
         return medicalSlotRepository.findAllAvailableSlotsByReferenceMonth(startOfMonth, startOfNextMonth);

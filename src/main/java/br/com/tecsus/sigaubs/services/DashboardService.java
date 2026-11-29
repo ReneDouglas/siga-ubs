@@ -7,9 +7,9 @@ import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -19,18 +19,20 @@ public class DashboardService {
 
     private final DashboardRepository dashboardRepository;
     private final ContemplationJobExecutionService jobExecutionService;
+    private final Clock clock;
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Sao_Paulo");
 
     public DashboardService(DashboardRepository dashboardRepository,
-            ContemplationJobExecutionService jobExecutionService) {
+            ContemplationJobExecutionService jobExecutionService,
+            Clock clock) {
         this.dashboardRepository = dashboardRepository;
         this.jobExecutionService = jobExecutionService;
+        this.clock = clock;
     }
 
     public DashboardDTO loadDashboardData() {
 
-        YearMonth currentMonth = YearMonth.now();
+        YearMonth currentMonth = YearMonth.now(clock);
         LocalDate startOfMonth = currentMonth.atDay(1);
         LocalDate startOfNextMonth = currentMonth.plusMonths(1).atDay(1);
 
@@ -60,7 +62,7 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public UBSDashboardDTO loadUBSDashboardData(Long ubsId) {
 
-        YearMonth currentMonth = YearMonth.now();
+        YearMonth currentMonth = YearMonth.now(clock);
         LocalDate startOfMonth = currentMonth.atDay(1);
         LocalDate startOfNextMonth = currentMonth.plusMonths(1).atDay(1);
 
@@ -83,7 +85,7 @@ public class DashboardService {
     private ContemplationStatusDTO buildContemplationStatus() {
         var latestExecution = jobExecutionService.findLatestForTenant(
                 TenantContextHolder.getRequiredTenantId());
-        Long totalToday = dashboardRepository.countTodayContemplations();
+        Long totalToday = dashboardRepository.countTodayContemplations(LocalDate.now(clock));
         if (latestExecution.isEmpty()) {
             return new ContemplationStatusDTO(null, null, null, totalToday);
         }
@@ -96,7 +98,7 @@ public class DashboardService {
         if (status == ContemplationJobStatus.RUNNING
                 && execution.getLeaseUntil() != null
                 && execution.getLeaseUntil().isBefore(
-                        LocalDateTime.now(BUSINESS_ZONE))) {
+                        LocalDateTime.now(clock))) {
             status = ContemplationJobStatus.INTERRUPTED;
             endTime = format(execution.getLeaseUntil());
         }

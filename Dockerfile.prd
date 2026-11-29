@@ -22,6 +22,6 @@ RUN addgroup -S -g 10001 sigaubs && adduser -S -D -H -u 10001 -G sigaubs sigaubs
 WORKDIR /app
 COPY --from=builder --chown=10001:10001 /app/target/sigaubs-0.0.1-SNAPSHOT.jar app.jar
 USER 10001:10001
-ENV JAVA_OPTS="-Xms512m -Xmx768m -XX:+UseG1GC -XX:+UseContainerSupport"
+ENV JAVA_OPTS="-Xms512m -Xmx768m -XX:+UseG1GC -XX:+UseContainerSupport -Duser.timezone=America/Sao_Paulo"
 EXPOSE 8080 9090
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

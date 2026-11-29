@@ -69,7 +69,7 @@ class DashboardRepositoryTest {
         assertThat(repository.findPriorityDistribution().getFirst().total()).isEqualTo(5L);
         assertThat(repository.findProcedureTypeDistribution().getFirst().procedureType())
                 .isEqualTo(ProcedureType.CONSULTA.getDescription());
-        assertThat(repository.countTodayContemplations()).isEqualTo(7L);
+        assertThat(repository.countTodayContemplations(LocalDate.of(2026, 7, 31))).isEqualTo(7L);
         assertThat(repository.findTopBottlenecks().getFirst().procedure()).isEqualTo("Consulta");
         assertThat(repository.findSlotOccupancyByUBS(start, end).getFirst().consumedSlots()).isEqualTo(9L);
     }

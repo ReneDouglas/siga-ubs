@@ -20,6 +20,6 @@ USER 10001:10001
 RUN ./mvnw dependency:go-offline -B
 COPY --chown=sigaubs:sigaubs src/ src/
 COPY --chown=sigaubs:sigaubs --from=assets /assets/target/classes/static/css/ target/classes/static/css/
-ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC -XX:+UseContainerSupport"
+ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC -XX:+UseContainerSupport -Duser.timezone=America/Sao_Paulo"
 EXPOSE 8080 9090
 ENTRYPOINT ["sh", "-c", "./mvnw spring-boot:run -Dspring-boot.run.jvmArguments=\"$JAVA_OPTS\""]
