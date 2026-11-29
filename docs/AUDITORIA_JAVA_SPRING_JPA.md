@@ -1,0 +1,237 @@
+# Auditoria Técnica de Java, Spring Boot e JPA/Hibernate — SIGA-UBS
+
+**Data da revisão:** 29 de novembro de 2026<br>
+**Escopo:** boas práticas de Java, Spring Boot, desempenho, JPA/Hibernate e testes no código em `src/main/java` e nas configurações `application*.properties`/Dockerfiles<br>
+**Referencial:** skill `modern-java` (práticas gerais, por versão do Java e enterprise/Spring/JPA)<br>
+**Classificação:** revisão estática de código e configuração; nenhuma medição de carga ou profiling (JFR) foi executada
+
+## 1. Base técnica detectada
+
+| Item | Versão | Origem |
+|---|---|---|
+| Alvo de compilação | **Java 21** | `<java.version>21</java.version>` no `pom.xml` |
+| Runtime de produção | Temurin 21 JRE (Alpine) | `Dockerfile.prd:20` |
+| Spring Boot / Spring Framework | 4.0.3 / 7.0.5 | `pom.xml` (parent) e árvore de dependências |
+| Hibernate ORM | 7.2.4.Final | árvore de dependências |
+| HikariCP / MySQL Connector/J | 7.0.2 / 9.6.0 | árvore de dependências |
+| Preview do Java | desabilitado | nenhum `--enable-preview` no build |
+
+As recomendações usam apenas recursos **finais do Java 21** e APIs disponíveis no Spring Framework 7.0.5. O JDK 25 instalado localmente não foi considerado alvo.
+
+## 2. Resultado executivo
+
+A base está em bom estado nos pontos que mais costumam causar problema em aplicações Spring/JPA: `open-in-view=false`, `ddl-auto=validate`, paginação em duas etapas (ids → fetch), `@Version` com `UPDATE` atômico condicional nas vagas, `equals/hashCode` adequados para entidades, isolamento multi-tenant com `@TenantId` e `tenant_id` explícito em todas as queries nativas.
+
+Os achados de maior impacto são:
+
+1. **O cache do modo manutenção não funciona.** É uma auto-invocação, então toda requisição de tenant faz um `SELECT`, inclusive as de CSS/JS (S1).
+2. **O fuso horário é inconsistente em produção Docker.** A JVM roda em UTC enquanto a rotina usa America/Sao_Paulo (S2).
+3. **Há associações to-one `EAGER` por padrão** em seis relacionamentos, além de um `@OneToOne` inverso que nunca é lazy (J1).
+
+| ID | Área | Achado | Prioridade | Esforço |
+|---|---|---|---|---|
+| S1 | Spring | Cache de manutenção ignorado por auto-invocação | **Alta** — ✅ corrigido | Baixo |
+| S2 | Spring/Java | JVM em UTC no Docker de produção | **Alta** — ✅ corrigido | Baixo |
+| S3 | Spring | Entidades JPA mutáveis guardadas em cache | Média | Médio |
+| S4 | Spring/JPA | Leituras sem `@Transactional(readOnly = true)` (dashboard: ~10 transações por tela) | Média | Baixo |
+| J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média | Médio |
+| V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média | Baixo |
+| J2 | Hibernate | `IDENTITY` desativa batch de INSERT | Baixa | — |
+| S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa | Baixo |
+| S6 | Spring | Injeção por setter remanescente | Baixa | Baixo |
+| S7 | Spring | Cache de tenants sem TTL e com chave vinda do `Host` | Baixa | Baixo |
+| V2 | JPA | Transação longa e `clearAutomatically` na rotina | Baixa | Médio |
+| J3 | Hibernate | `@DynamicUpdate` sem justificativa medida | Baixa | Baixo |
+| J4 | JPA | Padrão `(:p IS NULL OR …)` depende de `useServerPrepStmts=false` | Informativo | — |
+| L1–L3 | Java 21 | Pequenas modernizações de linguagem | Baixa | Baixo |
+
+## 3. Spring Boot / Spring Framework
+
+### S1 — Cache do modo manutenção nunca é usado (Alta)
+
+`SystemMaintenanceService.getCurrent()` tem `@Cacheable`, mas `isEnabled()` (`SystemMaintenanceService.java:30`) o chama via `this`. Auto-invocação não passa pelo proxy do Spring, então nem o cache nem o `@Transactional` são aplicados.
+
+O `TenantResolutionFilter` chama `systemMaintenanceService.isEnabled()` (`TenantResolutionFilter.java:109`) em **toda requisição de tenant**, inclusive `/css/**` e `/js/**`. O filtro não tem `shouldNotFilter`. O resultado é um `SELECT` em `system_maintenance` por requisição.
+
+**Correção:** no filtro, usar `systemMaintenanceService.getCurrent().isEnabled()` (chamada externa, passa pelo proxy) e remover `isEnabled()` do serviço. Se o `isEnabled()` precisar ficar, adicionar um teste com `@SpringBootTest` que verifique uma única consulta ao repositório em duas chamadas.
+
+> **Status (29/11/2026): corrigido.** `SystemMaintenanceService.isEnabled()` foi removido. O `TenantResolutionFilter` e o `TenantManagementController` passaram a chamar `getCurrent().isEnabled()`, que passa pelo proxy. O `TenantInfrastructureTest` ganhou um caso para o encaminhamento à manutenção global (503 + `/maintenance`), que não tinha cobertura.
+
+### S2 — Fuso horário inconsistente em produção (Alta)
+
+- `Dockerfile.railway:26` define `-Duser.timezone=America/Sao_Paulo`, mas `Dockerfile.prd:25` e `docker-compose-prd.yml` não. A imagem Temurin roda em **UTC**.
+- O cron (`schedule.cron.contemplation.zone`), o Jackson e o `ContemplationJobExecutionService` usam America/Sao_Paulo.
+- Existem **44 chamadas** a `LocalDateTime.now()`/`LocalDate.now()`/`YearMonth.now()` sem zona nem `Clock`. Exemplos: datas de auditoria, `requestDate` da marcação, regra dos 4 meses em `ContemplationScheduleService.contemplatedBy`, mês de referência das vagas e dashboard.
+
+Consequências em produção Docker:
+- os horários de criação e atualização são gravados em UTC e exibidos sem conversão, 3 horas adiantados;
+- os limites de dia e de mês do dashboard ficam deslocados entre 21h e 0h.
+
+**Correção imediata:** adicionar `-Duser.timezone=America/Sao_Paulo` ao `JAVA_OPTS` do `Dockerfile.prd`, ou `TZ=America/Sao_Paulo` no compose, igual ao Railway.
+
+**Correção estrutural:** o bean `Clock` (America/Sao_Paulo) já existe em `SigaubsApplication`. Injetá-lo nos serviços que decidem regras com base em data, começando por `ContemplationScheduleService`/`QueuePriorityPolicy`, `MedicalSlotService.findAvailableSlotsByReferenceMonth` e `DashboardService`. Isso também torna os testes determinísticos.
+
+> **Status (29/11/2026): corrigido.**
+> - `-Duser.timezone=America/Sao_Paulo` foi adicionado ao `JAVA_OPTS` do `Dockerfile` e do `Dockerfile.prd`.
+> - O `Clock` passou a ser injetado em `ContemplationScheduleService` (data da execução, regra dos 4 meses e mês de referência), `MedicalSlotService` (mês de referência das vagas e data de criação) e `DashboardService` (meses, "hoje" e lease expirada).
+> - `DashboardRepository.countTodayContemplations` deixou de usar `CURDATE()`, que segue o fuso do servidor MySQL, e recebe o dia calculado pelo `Clock`.
+> - `DashboardServiceTest` e `MedicalSlotServiceTest` usam um `Clock.fixed` em 31/07 22:30 de São Paulo (01/08 em UTC); se o fuso voltar a divergir, os testes falham.
+>
+> As demais chamadas `now()` (datas de auditoria em outros serviços e o corte dos 4 meses em `AppointmentRepositoryCustomImpl`) ficam corretas pelo fuso da JVM e podem migrar para o `Clock` aos poucos.
+
+### S3 — Entidades JPA mutáveis em cache (Média)
+
+`BasicHealthUnitService.findAllUBS()` e `SpecialtyService.findSpecialties()` guardam `List<BasicHealthUnit>`/`List<Specialty>` no Caffeine. São entidades desanexadas, mutáveis e **compartilhadas entre requisições e threads**, e têm coleções `@OneToMany` lazy que lançam `LazyInitializationException` fora da transação. Se alguma instância do cache for alterada ou passada para `save()`, dados antigos vazam ou são gravados.
+
+`TenantResolverService` já faz o certo: guarda o record imutável `TenantContext`.
+
+**Correção:** guardar records de projeção (`record UbsOption(Long id, String name)`, `record SpecialtyOption(Long id, String title)`) e ajustar os templates. Como alternativa, cachear só os ids e nomes.
+
+### S4 — Leituras sem transação somente-leitura (Média)
+
+Métodos de leitura sem `@Transactional(readOnly = true)` (nem na classe):
+
+- `DashboardService.loadDashboardData`: ~10 chamadas ao `DashboardRepository` (anotado na classe), ou seja **~10 transações e 10 checkouts de conexão por carregamento da home**, sem um snapshot consistente entre os números.
+- `AppointmentService`: `findBySpecialtyIdAndProcedureType`, `findPatientOpenAppointments`, `findProcedureTypeTotal`, `findMedicalProceduresTotal`.
+- `MedicalSlotService`: `findMedicalSlotsPaginated`, `findAvailableSlots*`.
+- `SystemUserService`: `findSystemUsersPaginated`, `findSystemUserByNameContaining`, `getRolesNotAdminAndNotManagement`.
+- `ContemplationService.findContemplationsByUBSAndSpecialty`, `SpecialtyService.findFetchedSpecialty`, `PatientService.searchNativePatients`, `TenantSessionService.list*`, `AdminSmsUserService.find*`.
+
+Os métodos de repositório customizados (`*RepositoryCustomImpl`) que fazem 2–3 queries (ids, count, fetch) sem transação externa podem usar uma sessão por query. Com `readOnly = true`, o Spring marca a conexão como somente-leitura e o Hibernate usa `FlushMode.MANUAL`, sem *dirty checking* nem snapshot das entidades carregadas.
+
+**Correção:** `@Transactional(readOnly = true)` nesses métodos, ou na classe com `@Transactional` explícito nas escritas. Prioridade: `loadDashboardData`.
+
+### S5 — Spring Retry → resiliência nativa do Spring Framework 7 (Baixa, usável agora)
+
+O `spring-retry` 2.0.12 está fixado manualmente (`pom.xml:101`), junto com `spring-aspects` (`pom.xml:106`), que hoje só serve ao retry: não há nenhum `@Aspect` no projeto. O Spring Framework 7.0.5, já presente, oferece `org.springframework.resilience.annotation.@Retryable`, `@EnableResilientMethods` e `org.springframework.core.retry.RetryTemplate`.
+
+**Migração de `ContemplationScheduleV2`:** trocar `@EnableRetry` por `@EnableResilientMethods` e mover o conteúdo do `@Recover` para um `try/catch` no método agendado, porque não existe `@Recover` nativo. Depois, remover as duas dependências. Preservar a semântica atual: 4 tentativas no total (= 3 *retries*), 5 s de intervalo, só `RuntimeException`.
+
+### S6 — Injeção por setter remanescente (Baixa)
+
+Os três `@Autowired` que sobraram ficam em setters:
+
+- `BasicHealthUnitService.setSystemUserService` (`:42`) esconde um **ciclo** `BasicHealthUnitService ↔ SystemUserService`. Resolver o ciclo extraindo a operação compartilhada (salvar usuários e expirar sessões) para um terceiro serviço, ou deixando o `BasicHealthUnitService` usar `SystemUserRepository` diretamente.
+- `PatientRepositoryCustomImpl.setValidationUtils` (`:30`) e `SystemUserRepositoryImpl.setValidationUtils` (`:32`) injetam um bean sem estado cuja única função é verificar se um valor está vazio. Tornar `ValidationUtils.attrIsNotNull` estático (ver L1), ou usar `org.springframework.util.ObjectUtils.isEmpty`, elimina os dois setters.
+
+### S7 — Cache de tenants sem TTL e com chave vinda do `Host` (Baixa)
+
+`TenantResolverService.findContextBySlug`/`findActiveContextBySlug` usa `unless = "#result == null"`. Como `Optional.empty()` não é `null`, slugs inexistentes também são cacheados. A chave vem do cabeçalho `Host`, e o cache tem `maximumSize=500` sem expiração, então hosts arbitrários podem expulsar entradas legítimas. Alterações feitas direto no banco só aparecem depois de reiniciar a aplicação.
+
+**Correção:** `unless = "#result == null || #result.isEmpty()"` e `expireAfterWrite` (ex.: 10 min) no `spring.cache.caffeine.spec`. Já existe `TenantResolverCacheTest` para cobrir isso.
+
+## 4. Concorrência e virtual threads (Java 21)
+
+### V1 — Pinning de virtual threads (Média, verificar)
+
+`spring.threads.virtual.enabled=true` em runtime **Java 21**. Até o JDK 23, uma virtual thread bloqueada dentro de `synchronized` prende a *carrier thread*. Isso foi resolvido no JDK 24 (JEP 491), mas o alvo e a imagem continuam no 21.
+
+O pool Hikari de 40 conexões limita o recurso escasso, o banco, e não as threads, o que está correto. O `TenantContextHolder` (ThreadLocal) é limpo no `finally` do filtro, o que é adequado com virtual threads.
+
+**Ação:** rodar um teste de carga com JFR e o evento `jdk.VirtualThreadPinned` (limite padrão de 20 ms) cobrindo login, fila e dashboard, para confirmar que Connector/J 9.6, Hibernate e Spring Session JDBC não causam pinning relevante. Não colocar virtual threads em pool.
+
+### V2 — Rotina de contemplação em uma transação longa por tenant (Baixa)
+
+`ContemplationScheduleService` processa todas as vagas de um tenant dentro de um único `TransactionTemplate`. Cada contemplação faz `SELECT … FOR UPDATE` na marcação (`AppointmentRepository:30`), e os locks se acumulam até o *commit* do tenant.
+
+Além disso, `decrementIfAvailable`/`incrementIfBelowTotal` usam `@Modifying(clearAutomatically = true)` (`MedicalSlotRepository:32,42`), que limpa o contexto de persistência a cada vaga consumida e força recarregamentos.
+
+À meia-noite e no volume atual, isso é aceitável. Se a fila crescer ou a rotina passar a rodar em horário comercial, usar uma transação por procedimento/vaga (a lease por tenant já garante exclusividade da execução).
+
+## 5. JPA / Hibernate
+
+### J1 — Associações to-one `EAGER` por padrão (Média)
+
+Em JPA, `@ManyToOne` e `@OneToOne` são `EAGER` por padrão. Em consultas JPQL que não usam `JOIN FETCH`, cada associação `EAGER` gera um `SELECT` secundário por linha (N+1), e isso não pode ser desligado por consulta.
+
+| Entidade:linha | Associação |
+|---|---|
+| `Appointment:58` | `@OneToOne contemplation` |
+| `Contemplation:39` | `@ManyToOne medicalSlot` |
+| `Contemplation:36` | `@OneToOne(mappedBy) appointment`: lado inverso, **nunca é lazy** sem *bytecode enhancement* |
+| `AppointmentStatusHistory:21` | `@ManyToOne appointment` |
+| `MedicalProcedure:31` | `@ManyToOne specialty` |
+| `Patient:71` | `@ManyToOne basicHealthUnit` |
+| `SystemUser:53` | `@ManyToOne basicHealthUnit` |
+
+`Appointment.medicalProcedure/patient` e `MedicalSlot.*` já foram corrigidos para `LAZY`.
+
+**Correção incremental:**
+1. `fetch = FetchType.LAZY` em todos os to-one do lado dono.
+2. Garantir o carregamento explícito (`JOIN FETCH` ou `@EntityGraph`) nas consultas que alimentam os templates. O padrão já existe em `findByIdWithQueueDetails` e `findFetchedForUpdateById`.
+3. Estender o `RepositoryPerformanceContractTest`, que conta *prepared statements*, para cada tela afetada antes de trocar o fetch. Com `open-in-view=false`, qualquer acesso esquecido aparece como `LazyInitializationException`.
+4. Para `Contemplation.appointment` (inverso): avaliar remover o mapeamento inverso e buscar a marcação por query, ou mover a FK para que `Contemplation` seja o lado dono.
+
+### J2 — `IDENTITY` desativa batch de INSERT (Baixa, informativo)
+
+Todas as entidades usam `GenerationType.IDENTITY`. Com IDENTITY, o Hibernate precisa do id logo após cada `INSERT` e **não agrupa inserts em batch**. Por isso `hibernate.jdbc.batch_size=50` e `order_inserts=true` só valem para `UPDATE`/`DELETE`; o `saveAll` do lote de vagas executa um `INSERT` por linha.
+
+No MySQL, IDENTITY continua sendo a escolha certa: não há sequences, e o gerador `TABLE` é pior. Se surgir carga de inserção em massa (importação, seed), usar `JdbcTemplate.batchUpdate` com `rewriteBatchedStatements=true` na URL JDBC.
+
+### J3 — `@DynamicUpdate` em quatro entidades (Baixa)
+
+`Appointment`, `Contemplation`, `MedicalSlot` e `Patient` geram `UPDATE`s com conjuntos de colunas variáveis. Isso reduz o reaproveitamento do cache de statements (`cachePrepStmts`) e impede que updates com colunas diferentes entrem no mesmo batch.
+
+O ganho só aparece em tabelas largas com escrita concorrente em colunas disjuntas. Manter onde houver medição que justifique (provavelmente `Patient`) e remover nas demais.
+
+### J4 — Filtros `(:p IS NULL OR col = :p)` (Informativo)
+
+`PatientRepositoryCustomImpl.findPatientsPaginated` usa JPQL fixo com esse padrão. Hoje o MySQL usa índices porque `useServerPrepStmts=false` (`application.properties:65`): o driver envia literais e o otimizador elimina os ramos constantes. Se *server-side prepared statements* forem habilitados, o plano passa a ser genérico e tende a *full scan*. Essa dependência deve ficar documentada junto da propriedade.
+
+`LIKE '%termo%'` em nome e endereço não usa índice. Isso é aceitável no volume de uma UBS, e o autocomplete já usa `FULLTEXT`.
+
+### Pontos positivos já presentes
+
+- `spring.jpa.open-in-view=false` e `ddl-auto=validate`.
+- Paginação em duas etapas com `hibernate.query.fail_on_pagination_over_collection_fetch=true`.
+- `in_clause_parameter_padding` e `plan_cache_max_size` configurados.
+- `equals` por id com `hashCode` constante, robusto para entidades transitórias.
+- `@Version` em `Appointment`, `MedicalSlot`, `SystemUser` e `SystemAdmin`; incremento/decremento de vagas por `UPDATE` condicional que também incrementa `version`.
+- `@Lock(PESSIMISTIC_WRITE)` nos fluxos de contemplação e administração.
+- Consultas por intervalo de datas (`>= :inicio AND < :fim`) em vez de `MONTH()/YEAR()`.
+- Multi-tenancy por discriminador (`@TenantId`) e `tenant_id` explícito nas 11 queries nativas do `DashboardRepository` e na busca `FULLTEXT` de pacientes.
+- O `COUNT` só roda quando a página vem cheia, coberto por teste no `RepositoryPerformanceContractTest`.
+
+## 6. Linguagem Java 21 (usável agora)
+
+### L1 — `ValidationUtils.attrIsNotNull`
+
+Retorna `Boolean` (boxed) e faz cast manual depois do `instanceof`. Com *pattern matching* (Java 16):
+
+```java
+public static boolean attrIsNotNull(Object attr) {
+    return attr instanceof String s ? !s.isEmpty() : attr != null;
+}
+```
+
+Tornar o método estático também resolve dois itens de S6.
+
+### L2 — `QueueController.loadProcedures` (`:452`)
+
+O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido**, e uma entrada inválida vira cirurgia sem erro. Converter com `ProcedureType.valueOf(procedureType)`, rejeitando o valor inválido com 400, e passar o enum direto para `findBySpecialtyIdAndProcedureType`. O `if/else` some.
+
+### L3 — Miudezas
+
+- `DashboardRepository:357`: `results.get(0)` → `results.getFirst()` (*sequenced collections*, Java 21).
+- Nomes totalmente qualificados no meio do código: `MedicalSlotService:72` (`new java.util.ArrayList<>()`) e `ContemplationService:215,218` (`java.util.Objects.equals`). Trocar por imports.
+- Os DTOs de projeção já são records; os DTOs de formulário continuam como classes mutáveis por exigência do *data binding*, o que está correto.
+
+## 7. Testes
+
+- O bean `Clock` já existe; com S2, os testes de regras temporais (4 meses, mês de referência, lease) passam a usar `Clock.fixed`, como `ContemplationJobExecutionServiceTest` já faz.
+- O `RepositoryPerformanceContractTest` é a rede de segurança certa para J1 e S4. Toda tela que mudar de estratégia de fetch deve ganhar um caso de contagem de statements.
+
+## 8. Plano sugerido
+
+1. ~~**S1 e S2**~~: corrigidos em 29/11/2026.
+2. **S4**: começando por `loadDashboardData`.
+3. **S7, L1/S6, L2**: ajustes pontuais.
+4. **J1**: incremental, uma entidade por vez, guiada pelo `RepositoryPerformanceContractTest`.
+5. **S3, S5, V2, J3**: conforme oportunidade.
+6. **V1**: medir com JFR antes de qualquer mudança.
+
+## 9. Limitações
+
+- Nenhum teste de carga, JFR ou `EXPLAIN` foi executado. Exceto S1, S2, J2 e L2, que decorrem diretamente do código ou da configuração, os achados de desempenho são hipóteses a confirmar por medição.
+- Templates JTE, SQL de schema/seed e infraestrutura (nginx, MySQL `my.cnf`) não foram revisados aqui.
+- Segurança e LGPD estão em `AUDITORIA_TECNICA_LGPD_SEGURANCA.md`.
