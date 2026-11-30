@@ -9,8 +9,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 
@@ -31,20 +29,12 @@ import static org.mockito.Mockito.when;
 class TenantSessionServiceTest {
 
     @Test
-    void deveRevogarSessoesDoTenantNoJdbcENoRegistroLocal() {
-        SessionRegistry registry = mock(SessionRegistry.class);
+    void deveRevogarSessoesDoTenantNoJdbc() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
-        TenantSessionService service = new TenantSessionService(registry, repository, jdbc);
-        SystemUserDetails tenantOne = tenantUser(10L, 1L);
-        SystemUserDetails tenantTwo = tenantUser(20L, 2L);
-        SessionInformation active = mock(SessionInformation.class);
-        SessionInformation expired = mock(SessionInformation.class);
-        when(expired.isExpired()).thenReturn(true);
-        when(registry.getAllPrincipals()).thenReturn(List.of("ignorado", tenantOne, tenantTwo));
-        when(registry.getAllSessions(tenantOne, false)).thenReturn(List.of(active, expired));
+        TenantSessionService service = new TenantSessionService(repository, jdbc);
 
         service.expireTenantSessions(null);
         verify(jdbc, never()).update(
@@ -55,41 +45,29 @@ class TenantSessionServiceTest {
         verify(jdbc).update(
                 "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
                 "tenant:1:user:%");
-        verify(active).expireNow();
-        verify(expired, never()).expireNow();
-        verify(registry, never()).getAllSessions(tenantTwo, false);
     }
 
     @Test
     void deveRevogarTodasAsSessoesTenantSemRevogarAdmin() {
-        SessionRegistry registry = mock(SessionRegistry.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
-        TenantSessionService service = new TenantSessionService(registry, repository, jdbc);
-        SystemUserDetails tenant = tenantUser(10L, 1L);
-        SystemUserDetails admin = adminUser(30L);
-        SessionInformation active = mock(SessionInformation.class);
-        when(registry.getAllPrincipals()).thenReturn(List.of(tenant, admin));
-        when(registry.getAllSessions(tenant, false)).thenReturn(List.of(active));
+        TenantSessionService service = new TenantSessionService(repository, jdbc);
 
         service.expireTenantScopedSessions();
 
         verify(jdbc).update(
                 "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
                 "tenant:%");
-        verify(active).expireNow();
-        verify(registry, never()).getAllSessions(admin, false);
     }
 
     @Test
     void deveListarOrdenadoEPermitirRevogarSomenteSessaoDoProprioPrincipal() {
-        SessionRegistry registry = mock(SessionRegistry.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
-        TenantSessionService service = new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
+        TenantSessionService service = new TenantSessionService(repository, mock(JdbcTemplate.class));
         String olderManagementId = "10000000-0000-0000-0000-000000000001";
         String currentManagementId = "10000000-0000-0000-0000-000000000002";
         Session older = session(
@@ -119,12 +97,11 @@ class TenantSessionServiceTest {
 
     @Test
     void deveExibirFallbackParaSessaoCriadaAntesDaColetaDeLocalidade() {
-        SessionRegistry registry = mock(SessionRegistry.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
         TenantSessionService service =
-                new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
+                new TenantSessionService(repository, mock(JdbcTemplate.class));
         Session legacySession = session(
                 "legacy",
                 "10000000-0000-0000-0000-000000000003",
@@ -144,11 +121,10 @@ class TenantSessionServiceTest {
 
     @Test
     void deveRevogarPorChavesEstaveis() {
-        SessionRegistry registry = mock(SessionRegistry.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
-        TenantSessionService service = new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
+        TenantSessionService service = new TenantSessionService(repository, mock(JdbcTemplate.class));
         when(repository.findByPrincipalName("tenant:1:user:10"))
                 .thenReturn(Map.of("tenant-session", mock(Session.class)));
         when(repository.findByPrincipalName("admin:30"))
@@ -164,12 +140,11 @@ class TenantSessionServiceTest {
 
     @Test
     void smsDeveListarERevogarSomenteAsPropriasSessoesDoTenant() {
-        SessionRegistry registry = mock(SessionRegistry.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
         TenantSessionService service =
-                new TenantSessionService(registry, repository, mock(JdbcTemplate.class));
+                new TenantSessionService(repository, mock(JdbcTemplate.class));
         SystemUserDetails sms = smsUser(10L, 1L);
         String ownManagementId =
                 "10000000-0000-0000-0000-000000000010";
@@ -199,13 +174,12 @@ class TenantSessionServiceTest {
 
     @Test
     void adminGlobalDeveListarERevogarSessoesDeTodosOsPrincipals() {
-        SessionRegistry registry = mock(SessionRegistry.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         @SuppressWarnings("unchecked")
         FindByIndexNameSessionRepository<Session> repository =
                 mock(FindByIndexNameSessionRepository.class);
         TenantSessionService service =
-                new TenantSessionService(registry, repository, jdbc);
+                new TenantSessionService(repository, jdbc);
         String adminManagementId =
                 "10000000-0000-0000-0000-000000000030";
         String smsManagementId =

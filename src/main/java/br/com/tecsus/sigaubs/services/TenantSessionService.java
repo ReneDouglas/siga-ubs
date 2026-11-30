@@ -4,13 +4,12 @@ import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import br.com.tecsus.sigaubs.security.SessionMetadata;
 import br.com.tecsus.sigaubs.security.SessionPrincipalKey;
 import br.com.tecsus.sigaubs.enums.Roles;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -24,19 +23,18 @@ import static org.springframework.security.web.context.HttpSessionSecurityContex
 @Service
 public class TenantSessionService {
 
-    private final SessionRegistry sessionRegistry;
     private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public TenantSessionService(
-            SessionRegistry sessionRegistry,
             FindByIndexNameSessionRepository<? extends Session> sessionRepository,
             JdbcTemplate jdbcTemplate) {
-        this.sessionRegistry = sessionRegistry;
         this.sessionRepository = sessionRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    // Transacional: com auto-commit desligado, o DELETE fora de transação seria desfeito pelo pool.
+    @Transactional
     public void expireTenantSessions(Long tenantId) {
         if (tenantId == null) {
             return;
@@ -44,22 +42,13 @@ public class TenantSessionService {
         jdbcTemplate.update(
                 "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
                 SessionPrincipalKey.forTenantUsersLike(tenantId));
-        sessionRegistry.getAllPrincipals().stream()
-                .filter(SystemUserDetails.class::isInstance)
-                .map(SystemUserDetails.class::cast)
-                .filter(principal -> Objects.equals(tenantId, principal.getTenantId()))
-                .forEach(this::expireSessions);
     }
 
+    @Transactional
     public void expireTenantScopedSessions() {
         jdbcTemplate.update(
                 "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME LIKE ?",
                 SessionPrincipalKey.forAllTenantUsersLike());
-        sessionRegistry.getAllPrincipals().stream()
-                .filter(SystemUserDetails.class::isInstance)
-                .map(SystemUserDetails.class::cast)
-                .filter(principal -> principal.getTenantId() != null)
-                .forEach(this::expireSessions);
     }
 
     public void expireTenantUserSessions(Long tenantId, Long userId) {
@@ -141,12 +130,6 @@ public class TenantSessionService {
         sessionRepository.findByPrincipalName(principalKey)
                 .keySet()
                 .forEach(sessionRepository::deleteById);
-    }
-
-    private void expireSessions(SystemUserDetails principal) {
-        sessionRegistry.getAllSessions(principal, false).stream()
-                .filter(session -> !session.isExpired())
-                .forEach(SessionInformation::expireNow);
     }
 
     private List<String> activePrincipalKeys() {
