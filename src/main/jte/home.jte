@@ -19,7 +19,7 @@
     <%-- Dashboard Content --%>
     <div class="flex-1 p-6 overflow-auto">
 
-        <%-- Dashboard para ADMIN/SMS --%>
+        <%-- Dashboard para SMS --%>
         @if(dashboard != null)
             <%-- UBS Cards Grid --%>
             <div class="mb-8">

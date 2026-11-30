@@ -66,10 +66,10 @@ public class QueueController {
             @RequestParam(required = false) String procedureType,
             @AuthenticationPrincipal SystemUserDetails loggedUser) {
 
-        boolean isAdminOrSms = ActorContext.from(loggedUser)
+        boolean isSms = ActorContext.from(loggedUser)
                 .canAccessAllBasicHealthUnits();
 
-        if (!isAdminOrSms) {
+        if (!isSms) {
             basicHealthUnit = loggedUser.getBasicHealthUnitId();
             model.addAttribute("basicHealthUnits",
                     basicHealthUnit != null
@@ -81,7 +81,7 @@ public class QueueController {
 
         model.addAttribute("specialties", specialtyService.findSpecialties());
 
-        var queuePage = findQueueV2(isAdminOrSms, basicHealthUnit, specialty, medicalProcedure,
+        var queuePage = findQueueV2(isSms, basicHealthUnit, specialty, medicalProcedure,
                 PaginationPolicy.defaultPageRequest());
 
         model.addAttribute("queuePage", queuePage);
@@ -104,14 +104,14 @@ public class QueueController {
             Model model,
             @AuthenticationPrincipal SystemUserDetails loggedUser) {
 
-        boolean isAdminOrSms = ActorContext.from(loggedUser)
+        boolean isSms = ActorContext.from(loggedUser)
                 .canAccessAllBasicHealthUnits();
 
-        if (!isAdminOrSms) {
+        if (!isSms) {
             basicHealthUnit = loggedUser.getBasicHealthUnitId();
         }
 
-        var queuePage = findQueueV2(isAdminOrSms, basicHealthUnit, specialty, medicalProcedure,
+        var queuePage = findQueueV2(isSms, basicHealthUnit, specialty, medicalProcedure,
                 PaginationPolicy.defaultPageRequest());
 
         model.addAttribute("selectedUBS", basicHealthUnit);
@@ -137,10 +137,10 @@ public class QueueController {
             @RequestParam(value = "procedureType", required = false) String procedureType,
             @AuthenticationPrincipal SystemUserDetails loggedUser) {
 
-        boolean isAdminOrSms = ActorContext.from(loggedUser)
+        boolean isSms = ActorContext.from(loggedUser)
                 .canAccessAllBasicHealthUnits();
 
-        if (!isAdminOrSms) {
+        if (!isSms) {
             ubs = loggedUser.getBasicHealthUnitId();
         }
 
@@ -149,13 +149,13 @@ public class QueueController {
         model.addAttribute("selectedMedicalProcedure", medicalProcedure);
         model.addAttribute("selectedProcedureType", procedureType);
 
-        model.addAttribute("queuePage", findQueueV2(isAdminOrSms, ubs, specialty, medicalProcedure,
+        model.addAttribute("queuePage", findQueueV2(isSms, ubs, specialty, medicalProcedure,
                 PaginationPolicy.pageRequest(page, size)));
 
         return "queueManagement/queueFragments/queue_datatable";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/queue-management/v2/{id}/load")
     public String loadOpenAppointmentV2(@PathVariable Long id,
             @RequestParam(required = false) Long ubs,
@@ -194,7 +194,7 @@ public class QueueController {
         return "queueManagement/queueFragments/patientAppointment_info";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping(value = "/queue-management/v2/contemplate")
     public String contemplateByAdminV2(@RequestParam String reason,
             @RequestParam(required = false) Long ubs,
@@ -256,9 +256,9 @@ public class QueueController {
     }
 
     // Sem UBS vinculada, quem não é ADMIN/SMS recebe a fila vazia: ubsId null removeria o filtro de UBS.
-    private Page<PatientOpenAppointmentDTO> findQueueV2(boolean isAdminOrSms, Long ubs, Long specialty,
+    private Page<PatientOpenAppointmentDTO> findQueueV2(boolean isSms, Long ubs, Long specialty,
             Long medicalProcedure, Pageable pageable) {
-        if (!isAdminOrSms && ubs == null) {
+        if (!isSms && ubs == null) {
             return Page.empty(pageable);
         }
         return appointmentService.findOpenAppointmentsQueuePaginatedV2(ubs, specialty, medicalProcedure, pageable);

@@ -99,7 +99,7 @@
         <div class="flex flex-col w-full">
             <label class="text-sm" for="basicHealthUnit">UBS:</label>
 
-            @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+            @if(secHelper.hasRole("SMS"))
             <select class="text-sm w-full rounded-lg border border-stroke py-2 pl-4 mt-1 outline-none focus:ring-2 hover:ring-gray-400 hover:ring-2 hover:border-white focus:border-white focus:ring-blue-500 transition duration-200"
                     id="ubs" name="basicHealthUnit.id" required>
                 <option value="">Selecione</option>
@@ -122,7 +122,7 @@
         </div>
 
         <input type="hidden" id="id" name="id" value="${patient.getId() != null ? patient.getId().toString() : ""}"/>
-        @if(patient.getId() != null && !secHelper.hasAnyRole("ADMIN", "SMS"))
+        @if(patient.getId() != null && !secHelper.hasRole("SMS"))
         <input type="hidden" id="ubsid" name="basicHealthUnit.id" value="${patient.getBasicHealthUnit() != null ? patient.getBasicHealthUnit().getId().toString() : ""}"/>
         @endif
         <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}"/>

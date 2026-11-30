@@ -3,12 +3,10 @@ package br.com.tecsus.sigaubs.services;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.dtos.SystemUserCommandDTO;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
-import br.com.tecsus.sigaubs.entities.SystemAdmin;
 import br.com.tecsus.sigaubs.entities.SystemRole;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.repositories.BasicHealthUnitRepository;
-import br.com.tecsus.sigaubs.repositories.SystemAdminRepository;
 import br.com.tecsus.sigaubs.repositories.SystemRoleRepository;
 import br.com.tecsus.sigaubs.repositories.SystemUserRepository;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
@@ -29,7 +27,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static br.com.tecsus.sigaubs.support.TestDataFactory.role;
-import static br.com.tecsus.sigaubs.support.TestDataFactory.systemAdmin;
 import static br.com.tecsus.sigaubs.support.TestDataFactory.systemUser;
 import static br.com.tecsus.sigaubs.support.TestDataFactory.userDetails;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,9 +44,6 @@ class SystemUserServiceTest {
 
     @Mock
     private SystemRoleRepository systemRoleRepository;
-
-    @Mock
-    private SystemAdminRepository systemAdminRepository;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -80,23 +74,10 @@ class SystemUserServiceTest {
     }
 
     @Test
-    void deveCarregarAdminGlobalNoTenantAtual() {
-        TenantContextHolder.setTenant(1L, "afogados");
-        when(systemAdminRepository.findByUsername("admin")).thenReturn(Optional.of(systemAdmin("admin", "hash")));
-
-        SystemUserDetails details = (SystemUserDetails) service.loadUserByUsername("admin");
-
-        assertThat(details.getTenantId()).isEqualTo(1L);
-        assertThat(details.getTenantSlug()).isEqualTo("afogados");
-        assertThat(details.getAuthorities()).extracting("authority").containsExactly(Roles.ROLE_ADMIN.toString());
-    }
-
-    @Test
     void deveCarregarUsuarioTenantScopedAtivo() {
         TenantContextHolder.setTenant(2L, "caruaru");
         SystemRole role = role(1L, Roles.ROLE_ATENDENTE);
         SystemUser user = systemUser(1L, "user", role);
-        when(systemAdminRepository.findByUsername("user")).thenReturn(Optional.empty());
         when(systemUserRepository.findByUsername("user")).thenReturn(Optional.of(user));
 
         SystemUserDetails details = (SystemUserDetails) service.loadUserByUsername("user");
@@ -106,18 +87,10 @@ class SystemUserServiceTest {
     }
 
     @Test
-    void deveBloquearUsuarioOuAdminInativo() {
+    void deveBloquearUsuarioInativo() {
         TenantContextHolder.setTenant(1L, "afogados");
-        SystemAdmin admin = systemAdmin("admin", "hash");
-        admin.setActive(false);
-        when(systemAdminRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
-
-        assertThatThrownBy(() -> service.loadUserByUsername("admin"))
-                .isInstanceOf(UsernameNotFoundException.class);
-
         SystemUser user = systemUser(1L, "user", role(1L, Roles.ROLE_USER));
         user.setActive(false);
-        when(systemAdminRepository.findByUsername("user")).thenReturn(Optional.empty());
         when(systemUserRepository.findByUsername("user")).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> service.loadUserByUsername("user"))
@@ -125,15 +98,11 @@ class SystemUserServiceTest {
     }
 
     @Test
-    void deveValidarSenhaDeAdminEUsuario() {
-        var adminDetails = userDetails("admin", "Admin", null, 1L, "afogados", Roles.ROLE_ADMIN);
+    void deveValidarSenhaDoUsuario() {
         var userDetails = userDetails("user", "Usuário", 1L, 1L, "afogados", Roles.ROLE_USER);
-        when(systemAdminRepository.findByUsername("admin")).thenReturn(Optional.of(systemAdmin("admin", "hash-admin")));
         when(systemUserRepository.findByUsername("user")).thenReturn(Optional.of(systemUser(1L, "user", role(1L, Roles.ROLE_USER))));
-        when(passwordEncoder.matches("ok", "hash-admin")).thenReturn(true);
         when(passwordEncoder.matches("ok", "{noop}123456")).thenReturn(true);
 
-        assertThat(service.validateSystemUserByPassword("ok", adminDetails)).isTrue();
         assertThat(service.validateSystemUserByPassword("ok", userDetails)).isTrue();
         assertThat(service.validateSystemUserByPassword("bad", userDetails)).isFalse();
     }
@@ -309,21 +278,8 @@ class SystemUserServiceTest {
     }
 
     @Test
-    void deveAtualizarHashDeAdminEUsuarioComIdentidadeEstavel() {
+    void deveAtualizarHashDoUsuarioComIdentidadeEstavel() {
         TenantContextHolder.setTenant(1L, "afogados");
-        SystemAdmin admin = systemAdmin("admin", "old");
-        admin.setId(30L);
-        SystemUserDetails adminDetails = new SystemUserDetails(
-                30L, "admin", "old",
-                List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(
-                        Roles.ROLE_ADMIN.toString())),
-                "Admin", "admin@example.com", true, null, 1L, "afogados");
-        when(systemAdminRepository.findById(30L)).thenReturn(Optional.of(admin));
-        when(systemAdminRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
-
-        assertThat(service.updatePassword(adminDetails, "new-admin")).isNotNull();
-        assertThat(admin.getPassword()).isEqualTo("new-admin");
-
         SystemUser user = systemUser(20L, "user", role(1L, Roles.ROLE_USER));
         SystemUserDetails details = new SystemUserDetails(
                 20L, "user", "old",
@@ -331,7 +287,6 @@ class SystemUserServiceTest {
                         Roles.ROLE_USER.toString())),
                 "User", "user@example.com", true, 7L, 1L, "afogados");
         when(systemUserRepository.findById(20L)).thenReturn(Optional.of(user));
-        when(systemAdminRepository.findByUsername("user")).thenReturn(Optional.empty());
         when(systemUserRepository.findByUsername("user")).thenReturn(Optional.of(user));
 
         assertThat(service.updatePassword(details, "new-user")).isNotNull();

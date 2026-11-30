@@ -29,15 +29,8 @@ public record ActorContext(
         return authorities.contains(role.toString());
     }
 
-    public boolean isGlobalAdmin() {
-        return hasRole(Roles.ROLE_ADMIN);
-    }
-
-    public boolean isTenantCoordinator() {
-        return hasRole(Roles.ROLE_SMS);
-    }
-
+    // O admin global não autentica no host do município: só o SMS enxerga todas as UBS.
     public boolean canAccessAllBasicHealthUnits() {
-        return isGlobalAdmin() || isTenantCoordinator();
+        return hasRole(Roles.ROLE_SMS);
     }
 }

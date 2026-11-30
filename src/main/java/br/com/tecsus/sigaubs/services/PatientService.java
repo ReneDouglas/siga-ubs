@@ -5,8 +5,8 @@ import br.com.tecsus.sigaubs.dtos.PatientCommandDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
 import br.com.tecsus.sigaubs.entities.Patient;
-import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.repositories.PatientRepository;
+import br.com.tecsus.sigaubs.security.ActorContext;
 import br.com.tecsus.sigaubs.security.AuthorizationScopeService;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import org.slf4j.Logger;
@@ -172,9 +172,7 @@ public class PatientService {
     }
 
     private boolean canAccessAllBasicHealthUnits(SystemUserDetails loggedUser) {
-        return loggedUser.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals(Roles.ROLE_ADMIN.toString())
-                        || a.getAuthority().equals(Roles.ROLE_SMS.toString()));
+        return ActorContext.from(loggedUser).canAccessAllBasicHealthUnits();
     }
 
 }

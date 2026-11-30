@@ -22,9 +22,9 @@ import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
 
-import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.admin;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.model;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.redirect;
+import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.sms;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -131,7 +131,7 @@ class ContemplationControllerTest {
 
     @Test
     void deveCancelarContemplacaoComRedirectPreservandoFiltros() {
-        var loggedUser = admin();
+        var loggedUser = sms();
         var redirectAttributes = redirect();
         when(contemplationService.cancelContemplationByAdmin(6L, "motivo", loggedUser))
                 .thenReturn(ResultadoOperacao.sucessoSemValor());
@@ -146,7 +146,7 @@ class ContemplationControllerTest {
 
     @Test
     void deveRegistrarErroAoCancelarContemplacao() {
-        var loggedUser = admin();
+        var loggedUser = sms();
         when(contemplationService.cancelContemplationByAdmin(6L, "motivo", loggedUser))
                 .thenReturn(ResultadoOperacao.falha("falha"));
         var redirectAttributes = redirect();
@@ -160,7 +160,7 @@ class ContemplationControllerTest {
 
     @Test
     void deveConfirmarContemplacaoComSucessoEErro() {
-        var loggedUser = admin();
+        var loggedUser = sms();
         var redirectAttributes = redirect();
         when(contemplationService.confirmContemplationByAdmin(6L, loggedUser))
                 .thenReturn(ResultadoOperacao.sucessoSemValor());

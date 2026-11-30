@@ -13,6 +13,7 @@ import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -90,25 +92,23 @@ class SystemUserServiceTenantTest {
     }
 
     @Test
-    void deveCarregarAdminGlobalNoTenantAtual() {
+    void deveIgnorarAdminGlobalNoLoginDoMunicipio() {
         Tenant afogados = createTenant("afogados", "Afogados");
-        Tenant caruaru = createTenant("caruaru", "Caruaru");
+        SystemRole roleSms = createRole(Roles.ROLE_SMS);
+        systemAdminRepository.saveAndFlush(systemAdmin("gestor", "Administrador Global"));
         systemAdminRepository.saveAndFlush(systemAdmin("admin", "Administrador Global"));
+        withTenant(afogados, () -> {
+            systemUserRepository.saveAndFlush(systemUser("gestor", "Gestor Afogados", roleSms));
+            return null;
+        });
 
-        SystemUserDetails adminAfogados = withTenant(afogados,
-                () -> (SystemUserDetails) systemUserService.loadUserByUsername("admin"));
-        SystemUserDetails adminCaruaru = withTenant(caruaru,
-                () -> (SystemUserDetails) systemUserService.loadUserByUsername("admin"));
+        SystemUserDetails gestor = withTenant(afogados,
+                () -> (SystemUserDetails) systemUserService.loadUserByUsername("gestor"));
 
-        assertThat(adminAfogados.getAuthorities()).extracting("authority").containsExactly(Roles.ROLE_ADMIN.toString());
-        assertThat(adminAfogados.getTenantId()).isEqualTo(afogados.getId());
-        assertThat(adminAfogados.getTenantSlug()).isEqualTo("afogados");
-        assertThat(adminAfogados.getBasicHealthUnitId()).isNull();
-
-        assertThat(adminCaruaru.getAuthorities()).extracting("authority").containsExactly(Roles.ROLE_ADMIN.toString());
-        assertThat(adminCaruaru.getTenantId()).isEqualTo(caruaru.getId());
-        assertThat(adminCaruaru.getTenantSlug()).isEqualTo("caruaru");
-        assertThat(adminCaruaru.getBasicHealthUnitId()).isNull();
+        assertThat(gestor.getName()).isEqualTo("Gestor Afogados");
+        assertThat(gestor.getAuthorities()).extracting("authority").containsExactly(Roles.ROLE_SMS.toString());
+        assertThatThrownBy(() -> withTenant(afogados, () -> systemUserService.loadUserByUsername("admin")))
+                .isInstanceOf(UsernameNotFoundException.class);
     }
 
     private Tenant createTenant(String slug, String name) {

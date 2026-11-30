@@ -57,10 +57,10 @@ public class SessionController {
 
     @GetMapping("/")
     public String getHomePage(Model model, @AuthenticationPrincipal SystemUserDetails loggedUser) {
-        boolean isAdminOrSms = ActorContext.from(loggedUser)
+        boolean isSms = ActorContext.from(loggedUser)
                 .canAccessAllBasicHealthUnits();
 
-        if (isAdminOrSms) {
+        if (isSms) {
             model.addAttribute("dashboard", dashboardService.loadDashboardData());
         } else {
             Long ubsId = loggedUser.getBasicHealthUnitId();
@@ -71,7 +71,7 @@ public class SessionController {
         return "home";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/dashboard/data")
     @ResponseBody
     public DashboardDTO getDashboardData() {
@@ -111,7 +111,7 @@ public class SessionController {
         return "sessionManagement/maintenance";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/systemUser-management")
     public String getSystemUserInsertPage(Model model,
             @Valid @ModelAttribute("searchUser") SystemUserSearchDTO searchUser,
@@ -147,7 +147,7 @@ public class SessionController {
 
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/systemUser-management/create")
     public String registerSystemUser(@Valid @ModelAttribute SystemUserCommandDTO command,
             BindingResult bindingResult,
@@ -182,7 +182,7 @@ public class SessionController {
         return "redirect:/systemUser-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/systemUser-management")
     public String getSystemUserInsertPageToUpdate(@RequestParam("id") Long id,
             Model model,
@@ -214,7 +214,7 @@ public class SessionController {
         return "sessionManagement/systemUser_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/systemUser-management/update")
     public String updateSystemUser(@Valid @ModelAttribute SystemUserCommandDTO command,
             BindingResult bindingResult,
@@ -246,7 +246,7 @@ public class SessionController {
         return "redirect:/systemUser-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/systemUser-management/delete")
     public String deleteSystemUser(@RequestParam("id") Long id,
             @AuthenticationPrincipal SystemUserDetails loggedUser,
@@ -272,7 +272,7 @@ public class SessionController {
         return "redirect:/systemUser-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/systemUser-management/validate")
     public ResponseEntity<String> validateSystemUserByPassword(@RequestParam String password,
             @RequestParam String action,

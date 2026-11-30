@@ -42,7 +42,7 @@ public class BasicHealthUnitController {
         this.specialtyService = specialtyService;
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/basicHealthUnit-management")
     public String getBasicHealthUnitPage(Model model, @AuthenticationPrincipal SystemUserDetails loggedUser) {
 
@@ -57,7 +57,7 @@ public class BasicHealthUnitController {
         return "basicHealthUnitManagement/basicHealthUnit_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/basicHealthUnit-management/create")
     public String registerBasicHealthUnit(
                                           @Valid @ModelAttribute BasicHealthUnitCommandDTO command,
@@ -90,7 +90,7 @@ public class BasicHealthUnitController {
         return "redirect:/basicHealthUnit-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/basicHealthUnit-management")
     public String getBasicHealthUnitPageToUpdate(@RequestParam(value = "basicHealthUnit", required = false) Long basicHealthUnit,
                                                  Model model) {
@@ -107,7 +107,7 @@ public class BasicHealthUnitController {
         return "basicHealthUnitManagement/basicHealthUnit_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/basicHealthUnit-management/update")
     public String updateSystemUser(@Valid @ModelAttribute BasicHealthUnitCommandDTO command,
                                    BindingResult bindingResult,
@@ -140,7 +140,7 @@ public class BasicHealthUnitController {
         return "redirect:/basicHealthUnit-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping(value = "/basicHealthUnit-management/systemUsers", produces = MediaType.TEXT_HTML_VALUE)
     public String getUBSsystemUsers(@RequestParam(value = "basicHealthUnit", required = false) Long basicHealthUnit,
                                     Model model) {
@@ -161,7 +161,7 @@ public class BasicHealthUnitController {
         return "basicHealthUnitManagement/ubsFragments/systemUsersUBSTable";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping(value = "/basicHealthUnit-management/systemUser/search", produces = MediaType.TEXT_HTML_VALUE)
     public String getSystemUsersByLoggedUser(@RequestParam("systemUserSearch") String systemUser,
                                              Model model) {
@@ -181,7 +181,7 @@ public class BasicHealthUnitController {
         return "basicHealthUnitManagement/ubsFragments/dropdownUserUBS";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/basicHealthUnit-management/delete")
     public String deleteBasicHealthUnit(@RequestParam(value = "basicHealthUnit", required = false) Long basicHealthUnit,
                                         @AuthenticationPrincipal SystemUserDetails loggedUser,
@@ -211,7 +211,7 @@ public class BasicHealthUnitController {
         return "redirect:/basicHealthUnit-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/basicHealthUnit-management/systemUser/delete")
     public String unlinkBasicHealthUnitSystemUser(@RequestParam("id") Long idSystemUser,
                                                   @RequestParam("basicHealthUnit") Long basicHealthUnit,
@@ -248,7 +248,7 @@ public class BasicHealthUnitController {
         return "basicHealthUnitManagement/ubsFragments/systemUsersUBSTable";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping(value = "/basicHealthUnit-management/systemUser/add", produces = MediaType.TEXT_HTML_VALUE)
     public String appendSystemUserToBasicHealthUnit(@RequestParam("systemUserSearch") String systemUserName,
                                                     @RequestParam("basicHealthUnit") Long basicHealthUnit,

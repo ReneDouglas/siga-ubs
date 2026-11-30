@@ -5,8 +5,8 @@ import br.com.tecsus.sigaubs.dtos.PatientCommandDTO;
 import br.com.tecsus.sigaubs.dtos.PatientSearchDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.Patient;
-import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.enums.SocialSituationRating;
+import br.com.tecsus.sigaubs.security.ActorContext;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import br.com.tecsus.sigaubs.services.BasicHealthUnitService;
 import br.com.tecsus.sigaubs.services.PatientService;
@@ -246,10 +246,7 @@ public class PatientController {
     }
 
     private void addPatientFormOptions(Model model, SystemUserDetails loggedUser) {
-        boolean canSelectBasicHealthUnit = loggedUser.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals(Roles.ROLE_ADMIN.toString())
-                        || a.getAuthority().equals(Roles.ROLE_SMS.toString()));
-        if (canSelectBasicHealthUnit) {
+        if (ActorContext.from(loggedUser).canAccessAllBasicHealthUnits()) {
             model.addAttribute("basicHealthUnits", basicHealthUnitService.findAllUBS());
         } else if (loggedUser.getBasicHealthUnitId() != null) {
             model.addAttribute("systemUserUBS", basicHealthUnitService.findSystemUserUBS(loggedUser.getBasicHealthUnitId()));

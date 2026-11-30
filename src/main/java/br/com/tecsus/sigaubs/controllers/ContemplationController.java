@@ -44,7 +44,7 @@ public class ContemplationController {
         this.specialtyService = specialtyService;
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/contemplation-management")
     public String getContemplationPage(Model model) {
 
@@ -81,7 +81,7 @@ public class ContemplationController {
         return "contemplationManagement/contemplation_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/contemplation-management/search")
     public String loadSearchContemplations(@RequestParam(required = false) Long basicHealthUnit,
                                            @RequestParam(required = false) Long specialty,
@@ -137,7 +137,7 @@ public class ContemplationController {
         );*/
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/contemplation-management/paginated")
     public String getMedicalSlotsPaginated(Model model,
                                            @RequestParam(value = "page", defaultValue = "0", required = false) int currentPage,
@@ -193,7 +193,7 @@ public class ContemplationController {
         return "contemplationManagement/contemplation_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/contemplation-management/{id}/load")
     public String loadContemplated(@PathVariable Long id,
                                    @RequestParam(required = false) Long ubs,
@@ -210,7 +210,7 @@ public class ContemplationController {
         return "queueManagement/queueFragments/patientAppointment_info";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping(value = "/contemplation-management/cancel")
     public String cancelContemplation(@RequestParam("reason") String reason,
                                       @RequestParam(required = false) Long ubs,
@@ -241,7 +241,7 @@ public class ContemplationController {
         return "redirect:" + redirectURL.toUriString();
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping(value = "/contemplation-management/confirm")
     public String confirmContemplation(@RequestParam(required = false) Long ubs,
                                        @RequestParam(required = false) Long specialty,

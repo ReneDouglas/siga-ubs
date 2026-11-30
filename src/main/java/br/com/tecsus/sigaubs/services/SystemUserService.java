@@ -5,13 +5,12 @@ import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.dtos.SystemUserCommandDTO;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
 import br.com.tecsus.sigaubs.entities.SystemRole;
-import br.com.tecsus.sigaubs.entities.SystemAdmin;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.repositories.SystemRoleRepository;
-import br.com.tecsus.sigaubs.repositories.SystemAdminRepository;
 import br.com.tecsus.sigaubs.repositories.SystemUserRepository;
 import br.com.tecsus.sigaubs.repositories.BasicHealthUnitRepository;
+import br.com.tecsus.sigaubs.security.ActorContext;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import br.com.tecsus.sigaubs.tenancy.TenantContext;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
@@ -42,7 +41,6 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
 
     private final SystemUserRepository systemUserRepository;
     private final SystemRoleRepository systemRoleRepository;
-    private final SystemAdminRepository systemAdminRepository;
     private final PasswordEncoder passwordEncoder;
     private final BasicHealthUnitRepository basicHealthUnitRepository;
     private final PasswordPolicyService passwordPolicyService;
@@ -56,14 +54,12 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
 
     public SystemUserService(SystemUserRepository systemUserRepository,
             SystemRoleRepository systemRoleRepository,
-            SystemAdminRepository systemAdminRepository,
             PasswordEncoder passwordEncoder,
             BasicHealthUnitRepository basicHealthUnitRepository,
             PasswordPolicyService passwordPolicyService,
             TenantSessionService tenantSessionService) {
         this.systemUserRepository = systemUserRepository;
         this.systemRoleRepository = systemRoleRepository;
-        this.systemAdminRepository = systemAdminRepository;
         this.passwordEncoder = passwordEncoder;
         this.basicHealthUnitRepository = basicHealthUnitRepository;
         this.passwordPolicyService = passwordPolicyService;
@@ -78,11 +74,7 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
         TenantContext tenant = TenantContextHolder.getCurrent()
                 .orElseThrow(() -> new UsernameNotFoundException("Tenant não informado."));
 
-        var admin = systemAdminRepository.findByUsername(username);
-        if (admin.isPresent()) {
-            return buildAdminDetails(admin.get(), tenant);
-        }
-
+        // Admins globais autenticam só no host admin (AdminUserDetailsService).
         SystemUser systemUser = systemUserRepository
                 .findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não cadastrado."));
@@ -104,24 +96,6 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
                 tenant.slug()
                 );
 
-    }
-
-    private UserDetails buildAdminDetails(SystemAdmin admin, TenantContext tenant) {
-        if (!Boolean.TRUE.equals(admin.getActive())) {
-            throw new UsernameNotFoundException("Administrador inativo.");
-        }
-
-        return new SystemUserDetails(
-                admin.getId(),
-                admin.getUsername(),
-                admin.getPassword(),
-                Set.of(new SimpleGrantedAuthority(Roles.ROLE_ADMIN.toString())),
-                admin.getName(),
-                admin.getEmail(),
-                admin.getActive(),
-                null,
-                tenant.id(),
-                tenant.slug());
     }
 
     @Transactional(readOnly = true)
@@ -282,10 +256,7 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
         if (loggedUser == null) {
             return ResultadoOperacao.falha("Usuário autenticado não encontrado.");
         }
-        boolean allowed = loggedUser.getAuthorities().stream()
-                .anyMatch(authority -> Roles.ROLE_ADMIN.toString().equals(authority.getAuthority())
-                        || Roles.ROLE_SMS.toString().equals(authority.getAuthority()));
-        return allowed
+        return ActorContext.from(loggedUser).hasRole(Roles.ROLE_SMS)
                 ? ResultadoOperacao.sucessoSemValor()
                 : ResultadoOperacao.falha("Usuário sem permissão para administrar contas.");
     }
@@ -305,12 +276,6 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
 
     @Transactional(readOnly = true)
     public boolean validateSystemUserByPassword(String password, SystemUserDetails loggedUser) {
-        if (loggedUser.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(Roles.ROLE_ADMIN.toString()))) {
-            return systemAdminRepository.findByUsername(loggedUser.getLoginUsername())
-                    .map(admin -> passwordEncoder.matches(password, admin.getPassword()))
-                    .orElse(false);
-        }
-
         return systemUserRepository.findByUsername(loggedUser.getLoginUsername())
                 .map(su -> passwordEncoder.matches(password, su.getPassword()))
                 .orElse(false);
@@ -322,19 +287,10 @@ public class SystemUserService implements UserDetailsService, UserDetailsPasswor
         if (!(user instanceof SystemUserDetails details) || details.getUserId() == null) {
             throw new UsernameNotFoundException("Usuário não identificado.");
         }
-        boolean admin = details.getAuthorities().stream()
-                .anyMatch(authority -> Roles.ROLE_ADMIN.toString().equals(authority.getAuthority()));
-        if (admin) {
-            SystemAdmin systemAdmin = systemAdminRepository.findById(details.getUserId())
-                    .orElseThrow(() -> new UsernameNotFoundException("Administrador não cadastrado."));
-            systemAdmin.setPassword(newPassword);
-            systemAdminRepository.save(systemAdmin);
-        } else {
-            SystemUser systemUser = systemUserRepository.findById(details.getUserId())
-                    .orElseThrow(() -> new UsernameNotFoundException("Usuário não cadastrado."));
-            systemUser.setPassword(newPassword);
-            systemUserRepository.save(systemUser);
-        }
+        SystemUser systemUser = systemUserRepository.findById(details.getUserId())
+                .orElseThrow(() -> new UsernameNotFoundException("Usuário não cadastrado."));
+        systemUser.setPassword(newPassword);
+        systemUserRepository.save(systemUser);
         return loadUserByUsername(details.getLoginUsername());
     }
 

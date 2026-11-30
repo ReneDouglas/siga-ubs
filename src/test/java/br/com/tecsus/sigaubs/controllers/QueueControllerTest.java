@@ -29,9 +29,9 @@ import org.springframework.data.domain.Pageable;
 import java.util.ArrayList;
 import java.util.List;
 
-import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.admin;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.model;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.redirect;
+import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.sms;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.ubsUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -73,13 +73,13 @@ class QueueControllerTest {
     }
 
     @Test
-    void deveCarregarFilaV2ParaAdminMantendoFiltrosInformados() {
+    void deveCarregarFilaV2ParaSmsMantendoFiltrosInformados() {
         var page = new PageImpl<PatientOpenAppointmentDTO>(List.of());
         when(appointmentService.findOpenAppointmentsQueuePaginatedV2(eq(1L), eq(2L), eq(3L), any(Pageable.class)))
                 .thenReturn(page);
         var model = model();
 
-        String view = controller.getQueuePageV2(model, 1L, 2L, 3L, "CONSULTA", admin());
+        String view = controller.getQueuePageV2(model, 1L, 2L, 3L, "CONSULTA", sms());
 
         assertThat(view).isEqualTo("queueManagement/queue_management_v2");
         assertThat(model.get("basicHealthUnits")).isEqualTo(List.of(ubs));

@@ -45,7 +45,7 @@ public class MedicalSlotController {
         this.appointmentService = appointmentService;
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/medicalSlot-management")
     public String getMedicalSlotPage(Model model) {
 
@@ -58,7 +58,7 @@ public class MedicalSlotController {
         return "medicalSlotManagement/medicalSlot_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/medicalSlot-management/slots/add")
     public String addAvailableMedicalSlotsRow(
             @Valid @ModelAttribute MedicalSlotCommandDTO availableMedicalSlot,
@@ -79,7 +79,7 @@ public class MedicalSlotController {
 
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/medicalSlot-management/slots/create")
     public String registerAvailableMedicalSlots(
             @Valid @ModelAttribute MedicalSlotBatchCommandDTO availableMedicalSlotsFormDTO,
@@ -103,7 +103,7 @@ public class MedicalSlotController {
         return "redirect:/medicalSlot-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @PostMapping("/medicalSlot-management/slots/{index}/remove")
     public String removeRowtByIndex(@PathVariable int index,
             @Valid @ModelAttribute MedicalSlotBatchCommandDTO availableMedicalSlotsFormDTO,
@@ -117,7 +117,7 @@ public class MedicalSlotController {
         return "medicalSlotManagement/medicalSlotFragments/available_slots_form_table";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping("/medicalSlot-management/paginated")
     public String getMedicalSlotsPaginated(Model model,
             @RequestParam(value = "page", defaultValue = "0", required = false) int currentPage,
@@ -130,7 +130,7 @@ public class MedicalSlotController {
         return "medicalSlotManagement/medicalSlotFragments/medicalSlot_datatable";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
+    @PreAuthorize("hasRole('SMS')")
     @GetMapping(value = "/medicalSlot-management/procedures", produces = MediaType.TEXT_HTML_VALUE)
     public String loadProcedure(@RequestParam("procedureType") ProcedureType procedureType,
             @RequestParam("specialty") Long specialtyId,

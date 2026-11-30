@@ -29,7 +29,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 
-import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.admin;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.model;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.redirect;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.sms;
@@ -77,7 +76,7 @@ class SessionControllerTest {
         when(dashboardService.loadDashboardData()).thenReturn(dashboard);
         var model = model();
 
-        assertThat(controller.getHomePage(model, admin())).isEqualTo("home");
+        assertThat(controller.getHomePage(model, sms())).isEqualTo("home");
         assertThat(model.get("dashboard")).isSameAs(dashboard);
 
         UBSDashboardDTO ubsDashboard = new UBSDashboardDTO("UBS", 1L, 2L, 3L, List.of());

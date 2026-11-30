@@ -12,7 +12,7 @@
                     <th class="text-sm pl-4">Nome</th>
                     <th class="text-sm pl-4">Contato</th>
                     <th class="text-sm pl-4">CPF</th>
-                    @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+                    @if(secHelper.hasRole("SMS"))
                     <th class="text-sm pl-4 text-nowrap">UBS</th>
                     @endif
                     <th class="text-sm pl-4 text-nowrap">Data de Nascimento</th>
@@ -35,7 +35,7 @@
                     <td class="border-b text-sm px-4 text-nowrap">${patient.getName()}</td>
                     <td class="border-b text-sm px-4">${patient.getPhoneNumber()}</td>
                     <td class="border-b text-sm px-4 text-nowrap">${patient.getCpf()}</td>
-                    @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+                    @if(secHelper.hasRole("SMS"))
                     <td class="border-b text-sm px-4 text-nowrap">${patient.getBasicHealthUnit() != null ? patient.getBasicHealthUnit().getName() : ""}</td>
                     @endif
                     <td class="border-b text-sm px-4 border-b text-sm pl-4 py-4">${patient.getBirthDateWithAge()}</td>

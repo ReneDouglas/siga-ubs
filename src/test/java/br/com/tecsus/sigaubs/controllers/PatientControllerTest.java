@@ -20,7 +20,6 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import java.util.List;
 
-import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.admin;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.model;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.sms;
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.ubsUser;
@@ -59,10 +58,6 @@ class PatientControllerTest {
         when(basicHealthUnitService.findAllUBS()).thenReturn(List.of(ubs));
         model = model();
         controller.getPatientInsertPage(model, null, sms());
-        assertThat(model.get("basicHealthUnits")).isEqualTo(List.of(ubs));
-
-        model = model();
-        controller.getPatientInsertPage(model, null, admin());
         assertThat(model.get("basicHealthUnits")).isEqualTo(List.of(ubs));
     }
 

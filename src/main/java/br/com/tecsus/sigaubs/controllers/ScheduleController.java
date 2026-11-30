@@ -17,8 +17,9 @@ public class ScheduleController {
         this.contemplationSchedule = contemplationSchedule;
     }
 
+    // No host admin: é o único lugar onde o admin global autentica.
     @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/contemplation-management/test/schedule")
+    @PostMapping("/admin/contemplation-management/test/schedule")
     public ResponseEntity<String> start() {
         contemplationSchedule.processContemplationTask();
         return ResponseEntity.ok("executado");

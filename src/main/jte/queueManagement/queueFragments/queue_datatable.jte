@@ -22,7 +22,7 @@
                     <th class="text-sm pl-4">Sexo</th>
                     <th class="text-sm pl-4">UBS</th>
                     <th class="text-sm pl-4">Marcação</th>
-                    @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+                    @if(secHelper.hasRole("SMS"))
                     <th class="text-sm rounded-r-lg py-2 px-4">Ações</th>
                     @endif
                 </tr>
@@ -41,7 +41,7 @@
                     <td class="border-b text-sm pl-4">${queue.patientGender()}</td>
                     <td class="border-b text-sm pl-4">${queue.ubsName()}</td>
                     <td class="border-b text-sm pl-4">${"Consulta".equals(queue.procedureType().getDescription()) ? "Consulta [" + queue.specialty() + "]" : queue.medicalProcedureDescription()}</td>
-                    @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+                    @if(secHelper.hasRole("SMS"))
                     <td class="border-b text-sm py-2 px-4">
                         <div class="relative group">
                             <a hx-get="/queue-management/v2/${queue.appointmentId()}/load?ubs=${selectedUBS}&specialty=${selectedSpecialty}&medicalProcedure=${selectedMedicalProcedure}&procedureType=${selectedProcedureType}"

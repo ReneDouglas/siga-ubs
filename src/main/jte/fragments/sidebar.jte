@@ -44,16 +44,16 @@
                 <span data-sidebar-label class="text-nowrap">Filas de Espera</span>
             </a>
 
-            <%-- Contemplation Item — somente ADMIN/SMS --%>
-            @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+            <%-- Contemplation Item — somente SMS --%>
+            @if(secHelper.hasRole("SMS"))
             <a href="/contemplation-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle hover:text-amber-500">groups</span>
                 <span data-sidebar-label class="text-nowrap">Contemplados</span>
             </a>
             @endif
 
-            <%-- MedicalSlot Item — somente ADMIN/SMS --%>
-            @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+            <%-- MedicalSlot Item — somente SMS --%>
+            @if(secHelper.hasRole("SMS"))
             <a href="/medicalSlot-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle hover:text-amber-500">note_stack_add</span>
                 <span data-sidebar-label class="text-nowrap">Vagas Médicas</span>
@@ -78,24 +78,24 @@
                 <span data-sidebar-label class="text-nowrap">Buscar Pacientes</span>
             </a>
 
-            <%-- UBS Item — somente ADMIN/SMS --%>
-            @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+            <%-- UBS Item — somente SMS --%>
+            @if(secHelper.hasRole("SMS"))
             <a href="/basicHealthUnit-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle hover:text-blue-600">apartment</span>
                 <span data-sidebar-label>UBS</span>
             </a>
             @endif
 
-            <%-- Specialty Item — somente ADMIN/SMS --%>
-            @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+            <%-- Specialty Item — somente SMS --%>
+            @if(secHelper.hasRole("SMS"))
             <a href="/specialty-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle hover:text-green-600">health_and_safety</span>
                 <span data-sidebar-label class="text-nowrap">Especialidades</span>
             </a>
             @endif
 
-            <%-- User Item — somente ADMIN/SMS --%>
-            @if(secHelper.hasAnyRole("ADMIN", "SMS"))
+            <%-- User Item — somente SMS --%>
+            @if(secHelper.hasRole("SMS"))
             <a href="/systemUser-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle">account_circle</span>
                 <span data-sidebar-label class="text-nowrap">Usuários</span>
