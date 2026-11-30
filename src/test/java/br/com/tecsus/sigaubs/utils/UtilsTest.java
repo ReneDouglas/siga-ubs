@@ -32,6 +32,8 @@ class UtilsTest {
     @Test
     void deveAplicarPoliticasDePaginacaoEAutocomplete() {
         assertThat(PaginationPolicy.normalizePageNumber(-1)).isZero();
+        // Página enorme não pode estourar o offset int usado por setFirstResult.
+        assertThat(PaginationPolicy.pageRequest(200_000_000, 100).getOffset()).isLessThanOrEqualTo(Integer.MAX_VALUE);
         assertThat(PaginationPolicy.normalizePageSize(0)).isEqualTo(1);
         assertThat(PaginationPolicy.normalizePageSize(101)).isEqualTo(100);
         assertThat(PaginationPolicy.defaultPageRequest().getPageSize()).isEqualTo(15);

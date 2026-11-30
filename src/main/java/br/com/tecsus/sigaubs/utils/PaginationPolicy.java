@@ -9,12 +9,14 @@ public final class PaginationPolicy {
     private static final int FIRST_PAGE = 0;
     private static final int MINIMUM_PAGE_SIZE = 1;
     private static final int MAXIMUM_PAGE_SIZE = 100;
+    // Mantém página × tamanho dentro de int: os repositórios customizados usam setFirstResult(int).
+    private static final int MAXIMUM_PAGE_NUMBER = Integer.MAX_VALUE / MAXIMUM_PAGE_SIZE;
 
     private PaginationPolicy() {
     }
 
     public static int normalizePageNumber(int pageNumber) {
-        return Math.max(FIRST_PAGE, pageNumber);
+        return Math.clamp(pageNumber, FIRST_PAGE, MAXIMUM_PAGE_NUMBER);
     }
 
     public static int normalizePageSize(int pageSize) {
