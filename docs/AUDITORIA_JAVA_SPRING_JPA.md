@@ -34,7 +34,7 @@ Os achados de maior impacto são:
 | S2 | Spring/Java | JVM em UTC no Docker de produção | **Alta** — ✅ corrigido | Baixo |
 | S3 | Spring | Entidades JPA mutáveis guardadas em cache | Média | Médio |
 | S4 | Spring/JPA | Leituras sem `@Transactional(readOnly = true)` (dashboard: ~10 transações por tela) | Média — ✅ corrigido | Baixo |
-| J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média | Médio |
+| J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média — ✅ corrigido (exceto inverso) | Médio |
 | V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média | Baixo |
 | J2 | Hibernate | `IDENTITY` desativa batch de INSERT | Baixa | — |
 | S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa — ✅ corrigido | Baixo |
@@ -177,6 +177,12 @@ Em JPA, `@ManyToOne` e `@OneToOne` são `EAGER` por padrão. Em consultas JPQL q
 2. Garantir o carregamento explícito (`JOIN FETCH` ou `@EntityGraph`) nas consultas que alimentam os templates. O padrão já existe em `findByIdWithQueueDetails` e `findFetchedForUpdateById`.
 3. Estender o `RepositoryPerformanceContractTest`, que conta *prepared statements*, para cada tela afetada antes de trocar o fetch. Com `open-in-view=false`, qualquer acesso esquecido aparece como `LazyInitializationException`.
 4. Para `Contemplation.appointment` (inverso): avaliar remover o mapeamento inverso e buscar a marcação por query, ou mover a FK para que `Contemplation` seja o lado dono.
+
+> **Status (29/11/2026): corrigido para os 6 relacionamentos do lado dono**, que agora são `LAZY`. `Contemplation.appointment` continua `EAGER`, porque o Hibernate não consegue tornar lazy o lado inverso de um `@OneToOne` sem *bytecode enhancement*; todas as consultas de contemplação das telas já fazem `JOIN FETCH` dele.
+>
+> Como rede de segurança, foi criado o `ScreenRenderingSmokeTest`. Ele faz login real e renderiza, sem transação aberta, as telas que navegam por essas associações: contemplações (três tabelas e detalhe), fila v2 e modal, vagas, pacientes, usuários, UBS e especialidades. Uma verificação de mutação confirmou que ele detecta um `JOIN FETCH` faltando.
+>
+> O teste encontrou um caso real: no formulário de edição, quem não é ADMIN/SMS vê o nome da UBS do paciente, e a busca usada não carregava a UBS. Corrigido com `@EntityGraph` em `PatientRepository.findById` e `findByIdAndBasicHealthUnit`. A consulta de vagas da rotina passou também a carregar a especialidade.
 
 ### J2 — `IDENTITY` desativa batch de INSERT (Baixa, informativo)
 
