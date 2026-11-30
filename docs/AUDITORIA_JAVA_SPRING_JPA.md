@@ -16,6 +16,8 @@
 | HikariCP / MySQL Connector/J | 7.0.2 / 9.6.0 | árvore de dependências |
 | Preview do Java | desabilitado | nenhum `--enable-preview` no build |
 
+> **Atualização (29/11/2026):** alvo de compilação e runtime migrados para **Java 25** (`<java.version>25</java.version>`; imagens `eclipse-temurin:25.0.5.1_2`, JDK jammy no build e JRE Alpine no runtime). Também o JaCoCo passou para 0.8.14, com suporte oficial ao bytecode do Java 25. Verificações feitas: `clean verify` com `release 25` (232 testes e regras de cobertura), `MySqlSecurityIT` contra MySQL 8.0.43 via Testcontainers, nenhum aviso de leitura de bytecode do JaCoCo ou do ArchUnit, e build das três imagens Docker (55 templates JTE pré-compilados no `Dockerfile.prd`). O restante desta seção descreve a base no momento da revisão.
+
 As recomendações usam apenas recursos **finais do Java 21** e APIs disponíveis no Spring Framework 7.0.5. O JDK 25 instalado localmente não foi considerado alvo.
 
 ## 2. Resultado executivo
@@ -35,13 +37,13 @@ Os achados de maior impacto são:
 | S3 | Spring | Entidades JPA mutáveis guardadas em cache | Baixa — reavaliado, não aplicado | Médio |
 | S4 | Spring/JPA | Leituras sem `@Transactional(readOnly = true)` (dashboard: ~10 transações por tela) | Média — ✅ corrigido | Baixo |
 | J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média — ✅ corrigido (exceto inverso) | Médio |
-| V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média | Baixo |
+| V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média — ✅ resolvido com Java 25 | Baixo |
 | J2 | Hibernate | `IDENTITY` desativa batch de INSERT | Baixa | — |
 | S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa — ✅ corrigido | Baixo |
 | S6 | Spring | Injeção por setter remanescente | Baixa — ✅ corrigido | Baixo |
 | S7 | Spring | Cache sem TTL | Baixa — ✅ corrigido | Baixo |
 | V2 | JPA | Transação longa e `clearAutomatically` na rotina | Baixa | Médio |
-| J3 | Hibernate | `@DynamicUpdate` sem justificativa medida | Baixa | Baixo |
+| J3 | Hibernate | `@DynamicUpdate` sem justificativa medida | Baixa — ✅ medido, mantido | Baixo |
 | J4 | JPA | Padrão `(:p IS NULL OR …)` depende de `useServerPrepStmts=false` | Informativo | — |
 | L1–L3 | Java 21 | Pequenas modernizações de linguagem | Baixa — ✅ corrigido | Baixo |
 
@@ -148,6 +150,8 @@ O pool Hikari de 40 conexões limita o recurso escasso, o banco, e não as threa
 
 **Ação:** rodar um teste de carga com JFR e o evento `jdk.VirtualThreadPinned` (limite padrão de 20 ms) cobrindo login, fila e dashboard, para confirmar que Connector/J 9.6, Hibernate e Spring Session JDBC não causam pinning relevante. Não colocar virtual threads em pool.
 
+> **Status (29/11/2026): resolvido pela migração para Java 25.** O JEP 491 (JDK 24, incluído no Java 25 LTS) eliminou o pinning em `synchronized`; ele só persiste em chamadas nativas (JNI/FFM), que esta aplicação não faz em caminhos relevantes (Connector/J é Java puro). A medição com JFR deixou de ser necessária.
+
 ### V2 — Rotina de contemplação em uma transação longa por tenant (Baixa)
 
 `ContemplationScheduleService` processa todas as vagas de um tenant dentro de um único `TransactionTemplate`. Cada contemplação faz `SELECT … FOR UPDATE` na marcação (`AppointmentRepository:30`), e os locks se acumulam até o *commit* do tenant.
@@ -197,6 +201,18 @@ No MySQL, IDENTITY continua sendo a escolha certa: não há sequences, e o gerad
 `Appointment`, `Contemplation`, `MedicalSlot` e `Patient` geram `UPDATE`s com conjuntos de colunas variáveis. Isso reduz o reaproveitamento do cache de statements (`cachePrepStmts`) e impede que updates com colunas diferentes entrem no mesmo batch.
 
 O ganho só aparece em tabelas largas com escrita concorrente em colunas disjuntas. Manter onde houver medição que justifique (provavelmente `Patient`) e remover nas demais.
+
+> **Medição (29/11/2026, MySQL 8.0.43 via Testcontainers, Java 25, propriedades de escrita do perfil prd; mediana de 3 rodadas; benchmark pontual, não versionado):**
+>
+> | Cenário | Com `@DynamicUpdate` | Sem | Statements Hibernate (com / sem) | Comandos no MySQL (com / sem) |
+> |---|---|---|---|---|
+> | Rotina, 500 contemplações | 1.525 ms | 1.563 ms | 3.508 / 3.508 | 3.515 / 4.015 |
+> | 2.000 updates na mesma coluna | 377 ms | 387 ms | 2.001 / 2 | 2.003 / 2.043 |
+> | 2.000 updates em colunas alternadas | 374 ms | 391 ms | 2.001 / 2 | 2.003 / 2.043 |
+>
+> As diferenças de tempo ficam dentro do ruído. Sem a anotação, o Hibernate agrupa os `UPDATE`s em batch, mas o MySQL recebe o mesmo número de comandos, porque a URL JDBC não usa `rewriteBatchedStatements=true` e o Connector/J envia cada statement do batch separadamente. A perda de batch não tem custo nesta configuração, e a aplicação não faz escritas em massa (updates de uma linha por requisição; na rotina, intercalados com outras operações).
+>
+> **Decisão: manter o `@DynamicUpdate`.** No `Patient`, que não tem `@Version`, ele ainda evita que edições simultâneas de campos diferentes sobrescrevam uma à outra. Só vale revisitar se surgir escrita em massa; nesse caso, medir antes com `rewriteBatchedStatements=true`.
 
 ### J4 — Filtros `(:p IS NULL OR col = :p)` (Informativo)
 
@@ -257,7 +273,7 @@ O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido*
 2. ~~**S4**~~ e ~~**S7, L1/S6, L2**~~: corrigidos em 29/11/2026, junto com o guard da fila v2 para usuário sem UBS (`QueueController.findQueueV2`).
 4. **J1**: incremental, uma entidade por vez, guiada pelo `RepositoryPerformanceContractTest`.
 5. ~~**S5**~~, ~~**S6**~~, ~~**L3**~~ e ~~**J1**~~: corrigidos em 29/11/2026; **S3** reavaliado e não aplicado.
-6. **Dependem de medição**, sem mudança de código antes dela: **V1** (pinning de virtual threads com JFR sob carga), **J3** (`@DynamicUpdate`, comparar o throughput de `UPDATE` com e sem) e **V2** (transação da rotina, se a fila ou o horário de execução mudarem).
+6. ~~**V1**~~ resolvido pela migração para Java 25; ~~**J3**~~ medido e mantido. Resta **V2** (transação da rotina), só se a fila ou o horário de execução mudarem.
 
 ## 9. Achados posteriores (29/11/2026)
 
