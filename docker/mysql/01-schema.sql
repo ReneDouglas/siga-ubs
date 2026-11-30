@@ -382,7 +382,11 @@ BEGIN
             SET MESSAGE_TEXT = 'Consulta e paciente devem pertencer ao mesmo tenant';
     END IF;
 
-    IF NEW.id_contemplation IS NOT NULL AND NOT EXISTS (
+    -- Só valida ao atribuir ou trocar a contemplação: o paciente pode mudar de UBS depois de
+    -- contemplado, e confirmar ou cancelar a contemplação não pode depender da UBS atual.
+    IF NEW.id_contemplation IS NOT NULL
+       AND NOT (NEW.id_contemplation <=> OLD.id_contemplation)
+       AND NOT EXISTS (
         SELECT 1
         FROM contemplations contemplation
         JOIN medical_slots slot ON slot.id = contemplation.id_available_medical_slot

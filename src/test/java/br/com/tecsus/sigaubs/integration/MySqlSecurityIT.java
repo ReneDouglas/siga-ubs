@@ -185,6 +185,39 @@ class MySqlSecurityIT {
 
     @Test
     @Order(3)
+    void trocaDeUbsDoPacienteSoBloqueiaQuandoAContemplacaoEAtribuida() throws Exception {
+        try (Connection connection = connection()) {
+            long appointmentId = singleLong(connection, """
+                    SELECT MIN(id) FROM appointments
+                     WHERE tenant_id=1 AND id_contemplation IS NOT NULL
+                    """);
+            long contemplationId = singleLong(connection,
+                    "SELECT id_contemplation FROM appointments WHERE id=" + appointmentId);
+            long patientId = singleLong(connection,
+                    "SELECT id_patient FROM appointments WHERE id=" + appointmentId);
+            long otherUbs = singleLong(connection, """
+                    SELECT MIN(id) FROM basic_health_units
+                     WHERE tenant_id=1
+                       AND id<>(SELECT id_basic_health_unit FROM patients WHERE id=%d)
+                    """.formatted(patientId));
+            connection.createStatement().executeUpdate(
+                    "UPDATE patients SET id_basic_health_unit=%d WHERE id=%d".formatted(otherUbs, patientId));
+
+            // Confirmar ou cancelar a contemplação só altera a marcação: não pode depender da UBS atual.
+            assertThat(connection.createStatement().executeUpdate(
+                    "UPDATE appointments SET update_user='security-it' WHERE id=" + appointmentId)).isEqualTo(1);
+
+            connection.createStatement().executeUpdate(
+                    "UPDATE appointments SET id_contemplation=NULL WHERE id=" + appointmentId);
+            assertThatThrownBy(() -> connection.createStatement().executeUpdate(
+                    "UPDATE appointments SET id_contemplation=%d WHERE id=%d".formatted(contemplationId, appointmentId)))
+                    .isInstanceOf(SQLException.class)
+                    .hasMessageContaining("diverge");
+        }
+    }
+
+    @Test
+    @Order(4)
     void configuracaoDuravelPreservaCommitAposRestart() throws Exception {
         try (Connection connection = connection()) {
             assertThat(singleLong(connection,
