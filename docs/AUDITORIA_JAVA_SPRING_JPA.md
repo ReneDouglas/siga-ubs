@@ -32,18 +32,18 @@ Os achados de maior impacto são:
 |---|---|---|---|---|
 | S1 | Spring | Cache de manutenção ignorado por auto-invocação | **Alta** — ✅ corrigido | Baixo |
 | S2 | Spring/Java | JVM em UTC no Docker de produção | **Alta** — ✅ corrigido | Baixo |
-| S3 | Spring | Entidades JPA mutáveis guardadas em cache | Média | Médio |
+| S3 | Spring | Entidades JPA mutáveis guardadas em cache | Baixa — reavaliado, não aplicado | Médio |
 | S4 | Spring/JPA | Leituras sem `@Transactional(readOnly = true)` (dashboard: ~10 transações por tela) | Média — ✅ corrigido | Baixo |
 | J1 | JPA | To-one `EAGER` por padrão e `@OneToOne` inverso | Média — ✅ corrigido (exceto inverso) | Médio |
 | V1 | Concorrência | Virtual threads em runtime Java 21: verificar pinning | Média | Baixo |
 | J2 | Hibernate | `IDENTITY` desativa batch de INSERT | Baixa | — |
 | S5 | Spring | Spring Retry externo → resiliência nativa do Spring 7 | Baixa — ✅ corrigido | Baixo |
-| S6 | Spring | Injeção por setter remanescente | Baixa — ◐ parcial | Baixo |
+| S6 | Spring | Injeção por setter remanescente | Baixa — ✅ corrigido | Baixo |
 | S7 | Spring | Cache sem TTL | Baixa — ✅ corrigido | Baixo |
 | V2 | JPA | Transação longa e `clearAutomatically` na rotina | Baixa | Médio |
 | J3 | Hibernate | `@DynamicUpdate` sem justificativa medida | Baixa | Baixo |
 | J4 | JPA | Padrão `(:p IS NULL OR …)` depende de `useServerPrepStmts=false` | Informativo | — |
-| L1–L3 | Java 21 | Pequenas modernizações de linguagem (L1 e L2 corrigidos) | Baixa | Baixo |
+| L1–L3 | Java 21 | Pequenas modernizações de linguagem | Baixa — ✅ corrigido | Baixo |
 
 ## 3. Spring Boot / Spring Framework
 
@@ -87,6 +87,8 @@ Consequências em produção Docker:
 
 **Correção:** guardar records de projeção (`record UbsOption(Long id, String name)`, `record SpecialtyOption(Long id, String title)`) e ajustar os templates. Como alternativa, cachear só os ids e nomes.
 
+> **Reavaliação (29/11/2026): não aplicado.** As listas em cache só alimentam `selects` nos templates, que leem `getId()`, `getName()`, `getTitle()`, `getDescription()` e `getActive()`. Nenhum código altera essas instâncias nem as passa para `save()`, e o acesso a coleções lazy está coberto pelo `ScreenRenderingSmokeTest`. A troca por records mudaria 13 templates (parâmetros JTE tipados) sem corrigir um problema real. Revisitar se alguma lista em cache passar a ser usada fora da renderização.
+
 ### S4 — Leituras sem transação somente-leitura (Média)
 
 Métodos de leitura sem `@Transactional(readOnly = true)` (nem na classe):
@@ -123,10 +125,10 @@ O `spring-retry` 2.0.12 está fixado manualmente (`pom.xml:101`), junto com `spr
 
 Os três `@Autowired` que sobraram ficam em setters:
 
-- `BasicHealthUnitService.setSystemUserService` (`:42`) esconde um **ciclo** `BasicHealthUnitService ↔ SystemUserService`. Resolver o ciclo extraindo a operação compartilhada (salvar usuários e expirar sessões) para um terceiro serviço, ou deixando o `BasicHealthUnitService` usar `SystemUserRepository` diretamente.
+- `BasicHealthUnitService.setSystemUserService` (`:42`) parecia esconder um ciclo `BasicHealthUnitService ↔ SystemUserService`. Na verificação, o ciclo não existe: o `SystemUserService` não depende do `BasicHealthUnitService` (nem no código original).
 - `PatientRepositoryCustomImpl.setValidationUtils` (`:30`) e `SystemUserRepositoryImpl.setValidationUtils` (`:32`) injetam um bean sem estado cuja única função é verificar se um valor está vazio. Tornar `ValidationUtils.attrIsNotNull` estático (ver L1), ou usar `org.springframework.util.ObjectUtils.isEmpty`, elimina os dois setters.
 
-> **Status (29/11/2026): parcial.** `ValidationUtils` virou utilitário estático e os dois setters dos repositórios foram removidos. O ciclo `BasicHealthUnitService ↔ SystemUserService` continua pendente.
+> **Status (29/11/2026): corrigido.** `ValidationUtils` virou utilitário estático e os dois setters dos repositórios foram removidos. O `SystemUserService` passou para o construtor do `BasicHealthUnitService`, e o contexto sobe sem referência circular. Não resta nenhum `@Autowired` no código de produção.
 
 ### S7 — Cache sem TTL (Baixa)
 
@@ -242,6 +244,8 @@ O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido*
 - Nomes totalmente qualificados no meio do código: `MedicalSlotService:72` (`new java.util.ArrayList<>()`) e `ContemplationService:215,218` (`java.util.Objects.equals`). Trocar por imports.
 - Os DTOs de projeção já são records; os DTOs de formulário continuam como classes mutáveis por exigência do *data binding*, o que está correto.
 
+> **Status (29/11/2026): corrigido.** `getFirst()` no `DashboardRepository` e imports no lugar dos nomes qualificados em `MedicalSlotService`, `ContemplationService`, `AppointmentController` e `MedicalSlotController`. As referências qualificadas dentro de strings JPQL ficam, porque a sintaxe as exige.
+
 ## 7. Testes
 
 - O bean `Clock` já existe; com S2, os testes de regras temporais (4 meses, mês de referência, lease) passam a usar `Clock.fixed`, como `ContemplationJobExecutionServiceTest` já faz.
@@ -252,8 +256,8 @@ O `if/else` sobre `String` cai em `CIRURGIA` para **qualquer valor desconhecido*
 1. ~~**S1 e S2**~~: corrigidos em 29/11/2026.
 2. ~~**S4**~~ e ~~**S7, L1/S6, L2**~~: corrigidos em 29/11/2026, junto com o guard da fila v2 para usuário sem UBS (`QueueController.findQueueV2`).
 4. **J1**: incremental, uma entidade por vez, guiada pelo `RepositoryPerformanceContractTest`.
-5. **S3, S5, V2, J3**: conforme oportunidade.
-6. **V1**: medir com JFR antes de qualquer mudança.
+5. ~~**S5**~~, ~~**S6**~~, ~~**L3**~~ e ~~**J1**~~: corrigidos em 29/11/2026; **S3** reavaliado e não aplicado.
+6. **Dependem de medição**, sem mudança de código antes dela: **V1** (pinning de virtual threads com JFR sob carga), **J3** (`@DynamicUpdate`, comparar o throughput de `UPDATE` com e sem) e **V2** (transação da rotina, se a fila ou o horário de execução mudarem).
 
 ## 9. Achados posteriores (29/11/2026)
 
