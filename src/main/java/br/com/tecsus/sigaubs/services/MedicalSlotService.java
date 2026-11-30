@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
 
 @Service
 public class MedicalSlotService {
@@ -71,7 +72,7 @@ public class MedicalSlotService {
             return ResultadoOperacao.falha("UBS não encontrada.");
         }
 
-        List<MedicalSlot> slots = new java.util.ArrayList<>();
+        List<MedicalSlot> slots = new ArrayList<>();
         for (var command : batch.getAvailableMedicalSlots()) {
             MedicalProcedure procedure = medicalProcedureRepository
                     .findById(command.getMedicalProcedure().getId())

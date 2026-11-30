@@ -356,7 +356,7 @@ public class DashboardRepository {
                                 .getResultList();
 
                 if (results.isEmpty()) return null;
-                Tuple row = results.get(0);
+                Tuple row = results.getFirst();
                 return new UBSSingleSummaryDTO(
                                 row.get("name", String.class),
                                 ((Number) row.get("total_open")).longValue(),

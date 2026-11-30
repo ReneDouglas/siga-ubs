@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.validation.BindingResult;
+import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 
 @Controller
 public class MedicalSlotController {
@@ -87,7 +88,7 @@ public class MedicalSlotController {
             RedirectAttributes redirectAttributes) {
 
         var resultado = bindingResult.hasErrors()
-                ? br.com.tecsus.sigaubs.dtos.ResultadoOperacao.<Void>falha("Lote de vagas inválido.")
+                ? ResultadoOperacao.<Void>falha("Lote de vagas inválido.")
                 : medicalSlotService.registerAvailableMedicalSlotsBatch(availableMedicalSlotsFormDTO, loggedUser);
         if (resultado.sucesso()) {
             redirectAttributes.addFlashAttribute("message", "Vagas registradas com sucesso.");

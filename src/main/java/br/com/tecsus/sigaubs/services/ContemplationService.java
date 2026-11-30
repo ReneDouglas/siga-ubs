@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 @Service
 public class ContemplationService {
@@ -213,10 +214,10 @@ public class ContemplationService {
             return ResultadoOperacao.falha("Vaga não encontrada no mês corrente.");
         }
         authorizationScopeService.requireCurrentTenant(medicalSlot);
-        if (!java.util.Objects.equals(
+        if (!Objects.equals(
                     medicalSlot.getBasicHealthUnit().getId(),
                     appointment.getPatient().getBasicHealthUnit().getId())
-                || !java.util.Objects.equals(
+                || !Objects.equals(
                     medicalSlot.getMedicalProcedure().getId(),
                     appointment.getMedicalProcedure().getId())) {
             return ResultadoOperacao.falha("Vaga incompatível com a UBS ou procedimento da marcação.");

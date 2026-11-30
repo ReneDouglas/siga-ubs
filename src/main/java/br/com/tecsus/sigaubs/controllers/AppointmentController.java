@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 
 @Controller
 public class AppointmentController {
@@ -144,7 +145,7 @@ public class AppointmentController {
                 : null;
         var resultado = appointmentResult.sucesso()
                 ? appointmentService.cancelSolicitation(apptSolicitationId, loggedUser)
-                : br.com.tecsus.sigaubs.dtos.ResultadoOperacao.<Void>falha("Marcação não encontrada.");
+                : ResultadoOperacao.<Void>falha("Marcação não encontrada.");
         if (resultado.sucesso()) {
             redirectAttributes.addFlashAttribute("message", "Marcação cancelada com sucesso.");
             redirectAttributes.addFlashAttribute("error", false);
