@@ -42,7 +42,7 @@ Base package: `br.com.tecsus.sigaubs`. Standard Spring MVC layered architecture 
 - **`entities/`** - JPA entities with explicit getters/setters (no Lombok). Tenant-scoped entities extend `TenantScopedEntity` (`@TenantId`): `Appointment`, `AppointmentStatusHistory`, `BasicHealthUnit`, `Contemplation`, `MedicalSlot`, `Patient`, `SystemUser`. `Specialty`, `MedicalProcedure`, `SystemRole`, `SystemAdmin`, `Tenant` and `SystemMaintenance` are global. `AttributeConverter`s: `SocialSituationAttrConverter`, `PriorityConverter`, `ProcedureTypeAttrConverter`, `AppointmentStatusConverter`, `YearMonthDateAttributeConverter`.
 - **`dtos/`** - Java records for read projections; mutable `*CommandDTO` classes for form binding.
 - **`enums/`** - Domain enumerations (`Priorities`, `AppointmentStatus`, `ProcedureType`, `Roles`, `SocialSituationRating`, etc.).
-- **`security/`** - Spring Security 7 with form login, `DelegatingPasswordEncoder` (BCrypt) and roles (`ADMIN`, `SMS`, `ATENDENTE`, `ENFERMEIRO`, `ACS`, `USER`). `ROLE_ADMIN` belongs to the global `SystemAdmin`; the other roles belong to tenant `SystemUser`s. Sessions are stored with Spring Session JDBC, up to 3 concurrent sessions per user (`sigaubs.security.session.maximum-concurrent-sessions`). Manual contemplation requires reauthentication (`ReauthenticationService`). URL patterns are defined in `UrlPatternConfig`; the authenticated principal is accessed via `@AuthenticationPrincipal SystemUserDetails`.
+- **`security/`** - Spring Security 7 with form login, `DelegatingPasswordEncoder` (BCrypt) and roles (`ADMIN`, `SMS`, `ATENDENTE`, `ENFERMEIRO`, `ACS`, `USER`). `ROLE_ADMIN` belongs to the global `SystemAdmin`, which authenticates only on the admin host (`AdminUserDetailsService`); the tenant login (`SystemUserService`) never looks up admins. The other roles belong to tenant `SystemUser`s; inside a tenant, `SMS` is the role that sees every UBS. Sessions are stored with Spring Session JDBC, up to 3 concurrent sessions per user (`sigaubs.security.session.maximum-concurrent-sessions`). Manual contemplation requires reauthentication (`ReauthenticationService`). URL patterns are defined in `UrlPatternConfig`; the authenticated principal is accessed via `@AuthenticationPrincipal SystemUserDetails`.
 - **`tenancy/`** - `TenantResolutionFilter` resolves the tenant from the subdomain and stores it in `TenantContextHolder` (a `ThreadLocal`, cleared in `finally`). Hibernate reads it through `TenantIdentifierResolver`.
 - **`jobs/`** - `ContemplationScheduleV2` is the only scheduled job and delegates to `ContemplationScheduleService`, which processes each active tenant in its own transaction. A per-tenant lease (`ContemplationJobExecutionService`, table `contemplation_job_executions`) prevents duplicate runs. Cron: `schedule.cron.contemplation` (default: daily at midnight, `America/Sao_Paulo`). Retries via Spring Framework 7 `RetryTemplate` (4 attempts in total, 5s delay configurable via `schedule.contemplation.retry-delay`).
 - **`utils/`** - Domain limits and policies (`PaginationPolicy`, `AutocompletePolicy`, `ContemplationLimits`, `MedicalSlotLimits`, `SpecialtyLimits`) and static helpers (`ValidationUtils`, `DocumentValidationUtils`, `TemplateUtils`, `LogValueSanitizer`).
@@ -53,7 +53,7 @@ Base package: `br.com.tecsus.sigaubs`. Standard Spring MVC layered architecture 
 
 ```
 Tenant --(1:N)--> every tenant-scoped entity
-Specialty --(1:N)--> MedicalProcedure (types: CONSULTA, EXAME, CIRURGIA)
+Specialty --(1:N)--> MedicalProcedure (types: CONSULTA, EXAME, CIRURGIA)  [global catalog, maintained only by the global admin at /admin/specialty-management]
 BasicHealthUnit --(1:N)--> Patient
 BasicHealthUnit --(1:N)--> SystemUser
 Patient --(1:N)--> Appointment --(N:1)--> MedicalProcedure
@@ -73,11 +73,11 @@ The routine selects patients from the waiting queue ordered by these tiebreaker 
 5. Gender (Feminino before Masculino) → `SEXO`
 6. Appointment request date (FIFO) → `DATA_DA_MARCACAO`
 
-The `contemplatedBy` field on `Contemplation` records which rule was the deciding factor. Admin-initiated contemplations use `Priorities.ADMINISTRATIVO` (value=9).
+The `contemplatedBy` field on `Contemplation` records which rule was the deciding factor. Manual contemplations (by SMS) use `Priorities.ADMINISTRATIVO` (value=9).
 
 Slot rules:
 - Only slots of the current reference month can be consumed, both by the routine and by manual contemplation (`MedicalSlotService.findCurrentMonthSlot`).
-- ADMIN/SMS may contemplate manually before the routine runs.
+- SMS may contemplate manually before the routine runs.
 - A procedure can have several slot rows in the same month, because each batch registration creates a new row. The queue modal sums their balance and manual contemplation consumes the row with the largest balance.
 
 ## Important Configuration Notes
