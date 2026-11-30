@@ -18,6 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.List;
 
 import static br.com.tecsus.sigaubs.controllers.ControllerTestSupport.admin;
@@ -56,7 +58,8 @@ class ContemplationControllerTest {
                 TestDataFactory.slot(7L, ubs, procedure, 10, 5));
         lenient().when(basicHealthUnitService.findAllUBS()).thenReturn(List.of(ubs));
         lenient().when(specialtyService.findSpecialties()).thenReturn(List.of(specialty));
-        controller = new ContemplationController(basicHealthUnitService, specialtyService, contemplationService);
+        controller = new ContemplationController(basicHealthUnitService, specialtyService, contemplationService,
+                Clock.system(ZoneId.of("America/Sao_Paulo")));
     }
 
     @Test

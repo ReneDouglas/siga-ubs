@@ -11,21 +11,24 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaContext;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
 public class AppointmentRepositoryCustomImpl implements AppointmentRepositoryCustom {
 
     private final EntityManager entityManager;
+    private final Clock clock;
 
-    public AppointmentRepositoryCustomImpl(JpaContext jpaContext) {
+    public AppointmentRepositoryCustomImpl(JpaContext jpaContext, Clock clock) {
         this.entityManager = jpaContext.getEntityManagerByManagedType(Appointment.class);
+        this.clock = clock;
     }
 
     @Override
     public Page<PatientOpenAppointmentDTO> findOpenAppointmentsQueuePaginatedV2(Long ubsId, Long specialtyId, Long medicalProcedureId, Pageable pageable) {
 
-        LocalDateTime dateLimit = QueuePriorityPolicy.longWaitingCutoff(LocalDateTime.now());
+        LocalDateTime dateLimit = QueuePriorityPolicy.longWaitingCutoff(LocalDateTime.now(clock));
         String filters = buildQueueV2Filters(ubsId, specialtyId, medicalProcedureId);
 
         TypedQuery<Long> idsQuery = entityManager.createQuery("""

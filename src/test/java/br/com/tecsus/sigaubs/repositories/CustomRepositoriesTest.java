@@ -27,9 +27,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaContext;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 
 import static br.com.tecsus.sigaubs.repositories.RepositoryMockSupport.typedQuery;
@@ -51,7 +53,7 @@ class CustomRepositoriesTest {
                 LocalDateTime.now(), LocalDate.of(1980, 1, 1),
                 br.com.tecsus.sigaubs.enums.SocialSituationRating.UM_SALARIO_MINIMO, "Feminino");
 
-        var repository = new AppointmentRepositoryCustomImpl(jpaContext);
+        var repository = new AppointmentRepositoryCustomImpl(jpaContext, Clock.system(ZoneId.of("America/Sao_Paulo")));
         TypedQuery<Long> idsQueryV2 = typedQuery(List.of(10L));
         TypedQuery<Long> countQueryV2 = typedQuery(List.of(), 3L);
         TypedQuery<PatientOpenAppointmentDTO> queueQueryV2 = typedQuery(List.of(dto));

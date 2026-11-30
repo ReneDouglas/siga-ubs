@@ -10,14 +10,16 @@ import br.com.tecsus.sigaubs.enums.ProcedureType;
 import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.repositories.ContemplationRepository;
 import br.com.tecsus.sigaubs.security.AuthorizationScopeService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.List;
 
 import static br.com.tecsus.sigaubs.support.TestDataFactory.appointment;
@@ -52,8 +54,13 @@ class ContemplationServiceTest {
     @Mock
     private AuthorizationScopeService authorizationScopeService;
 
-    @InjectMocks
     private ContemplationService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new ContemplationService(contemplationRepository, medicalSlotService, appointmentService,
+                appointmentStatusHistoryService, authorizationScopeService, Clock.system(ZoneId.of("America/Sao_Paulo")));
+    }
 
     @Test
     void deveCarregarContemplacaoComHistorico() {

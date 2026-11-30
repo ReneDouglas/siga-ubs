@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
 
@@ -31,11 +32,14 @@ public class ContemplationController {
     private static final Logger log = LoggerFactory.getLogger(ContemplationController.class);
 
     private final ContemplationService contemplationService;
+    private final Clock clock;
     private final BasicHealthUnitService basicHealthUnitService;
     private final SpecialtyService specialtyService;
 
-    public ContemplationController(BasicHealthUnitService basicHealthUnitService, SpecialtyService specialtyService, ContemplationService contemplationService) {
+    public ContemplationController(BasicHealthUnitService basicHealthUnitService, SpecialtyService specialtyService,
+            ContemplationService contemplationService, Clock clock) {
         this.contemplationService = contemplationService;
+        this.clock = clock;
         this.basicHealthUnitService = basicHealthUnitService;
         this.specialtyService = specialtyService;
     }
@@ -65,7 +69,7 @@ public class ContemplationController {
                         ProcedureType.CIRURGIA,
                         null,
                         null,
-                        YearMonth.now().toString(),
+                        YearMonth.now(clock).toString(),
                         "",
                         PaginationPolicy.defaultPageRequest());
 

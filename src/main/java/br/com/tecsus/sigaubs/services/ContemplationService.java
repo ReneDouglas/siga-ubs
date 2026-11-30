@@ -18,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -35,18 +36,21 @@ public class ContemplationService {
     private final AppointmentService appointmentService;
     private final AppointmentStatusHistoryService appointmentStatusHistoryService;
     private final AuthorizationScopeService authorizationScopeService;
+    private final Clock clock;
 
     public ContemplationService(ContemplationRepository contemplationRepository,
             MedicalSlotService medicalSlotService,
             AppointmentService appointmentService,
             AppointmentStatusHistoryService appointmentStatusHistoryService,
-            AuthorizationScopeService authorizationScopeService) {
+            AuthorizationScopeService authorizationScopeService,
+            Clock clock) {
         this.contemplationRepository = contemplationRepository;
         this.medicalSlotService = medicalSlotService;
         this.appointmentStatusHistoryService = appointmentStatusHistoryService;
         this.formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
         this.appointmentService = appointmentService;
         this.authorizationScopeService = authorizationScopeService;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -112,14 +116,14 @@ public class ContemplationService {
 
         contemplated.getAppointment().setStatus(AppointmentStatus.CONTEMPLACAO_CANCELADA);
         contemplated.setUpdateUser(loggedUser.getName());
-        contemplated.setUpdateDate(LocalDateTime.now());
+        contemplated.setUpdateDate(LocalDateTime.now(clock));
 
         if (contemplated.isEmptyObservation()) {
             contemplated.setObservation("Cancelado por " + loggedUser.getName() + " em "
-                    + LocalDateTime.now().format(formatter) + " -- Motivo: " + normalizedReason);
+                    + LocalDateTime.now(clock).format(formatter) + " -- Motivo: " + normalizedReason);
         } else {
             contemplated.setObservation(truncate(contemplated.getObservation() + " -- Cancelado por "
-                    + loggedUser.getName() + " em " + LocalDateTime.now().format(formatter)
+                    + loggedUser.getName() + " em " + LocalDateTime.now(clock).format(formatter)
                     + " -- Motivo: " + normalizedReason,
                     ContemplationLimits.MAXIMUM_OBSERVATION_LENGTH));
         }
@@ -147,8 +151,8 @@ public class ContemplationService {
 
         contemplated.getAppointment().setStatus(AppointmentStatus.PRESENCA_CONFIRMADA);
         contemplated.setUpdateUser(loggedUser.getName());
-        contemplated.setUpdateDate(LocalDateTime.now());
-        contemplated.setObservation("Confirmado por " + loggedUser.getName() + " em " + LocalDateTime.now().format(formatter));
+        contemplated.setUpdateDate(LocalDateTime.now(clock));
+        contemplated.setObservation("Confirmado por " + loggedUser.getName() + " em " + LocalDateTime.now(clock).format(formatter));
 
         contemplationRepository.save(contemplated);
         appointmentStatusHistoryService.registerAppointmentStatusHistory(contemplated.getAppointment(), loggedUser.getName());
@@ -171,7 +175,7 @@ public class ContemplationService {
                 loggedUser.getLoginUsername(),
                 loggedUser.getName(),
                 "Paciente contemplado por " + loggedUser.getName() + " em "
-                        + LocalDateTime.now().format(formatter) + " -- Motivo: " + normalizedReason,
+                        + LocalDateTime.now(clock).format(formatter) + " -- Motivo: " + normalizedReason,
                 loggedUser);
     }
 
@@ -231,7 +235,7 @@ public class ContemplationService {
             return ResultadoOperacao.falha(slotResult.mensagem());
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         Contemplation contemplation = new Contemplation();
         contemplation.setContemplationDate(now);
         contemplation.setContemplatedBy(contemplatedBy);
