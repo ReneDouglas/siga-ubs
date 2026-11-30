@@ -106,6 +106,9 @@ public class ContemplationService {
         if (slotResult.falhou()) {
             return ResultadoOperacao.falha(slotResult.mensagem());
         }
+        // O UPDATE atômico da vaga limpa o contexto de persistência (clearAutomatically): sem recarregar,
+        // as alterações abaixo cairiam em entidades desanexadas e o status da marcação não seria salvo.
+        contemplated = contemplationRepository.findFetchedForUpdateById(contemplatedId);
 
         contemplated.getAppointment().setStatus(AppointmentStatus.CONTEMPLACAO_CANCELADA);
         contemplated.setUpdateUser(loggedUser.getName());

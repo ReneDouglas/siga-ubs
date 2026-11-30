@@ -10,6 +10,7 @@ import br.com.tecsus.sigaubs.entities.Tenant;
 import br.com.tecsus.sigaubs.enums.AppointmentStatus;
 import br.com.tecsus.sigaubs.enums.Priorities;
 import br.com.tecsus.sigaubs.enums.ProcedureType;
+import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.enums.SocialSituationRating;
 import br.com.tecsus.sigaubs.repositories.AppointmentRepository;
 import br.com.tecsus.sigaubs.repositories.AppointmentStatusHistoryRepository;
@@ -20,6 +21,7 @@ import br.com.tecsus.sigaubs.repositories.MedicalSlotRepository;
 import br.com.tecsus.sigaubs.repositories.PatientRepository;
 import br.com.tecsus.sigaubs.repositories.SpecialtyRepository;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
+import br.com.tecsus.sigaubs.support.TestDataFactory;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ContemplationScheduleIntegrationTest {
 
     @Autowired private ContemplationScheduleService contemplationScheduleService;
+    @Autowired private ContemplationService contemplationService;
     @Autowired private TenantRepository tenantRepository;
     @Autowired private BasicHealthUnitRepository basicHealthUnitRepository;
     @Autowired private SpecialtyRepository specialtyRepository;
@@ -109,6 +112,44 @@ class ContemplationScheduleIntegrationTest {
 
         assertThat(jobExecutionRepository.findFirstByTenantIdOrderByStartedAtDescIdDesc(tenant.getId()))
                 .hasValueSatisfying(execution -> assertThat(execution.getStatus()).isEqualTo("COMPLETED"));
+    }
+
+    @Test
+    void deveCancelarContemplacaoPersistindoStatusEDevolvendoAVagaUmaUnicaVez() {
+        tenant = tenant();
+        var data = withTenant(() -> {
+            BasicHealthUnit ubs = ubs();
+            MedicalProcedure procedure = procedure(specialty());
+            MedicalSlot slot = slot(ubs, procedure, YearMonth.now(clock), 3);
+            Appointment cancelled = appointment(patient(ubs), procedure, Priorities.ELETIVO, LocalDateTime.now(clock));
+            Appointment kept = appointment(patient(ubs), procedure, Priorities.ELETIVO, LocalDateTime.now(clock));
+            for (Appointment appointment : new Appointment[]{cancelled, kept}) {
+                assertThat(contemplationService.contemplateAppointmentByJob(
+                        appointment.getId(), slot.getId(), Priorities.DATA_DA_MARCACAO).sucesso()).isTrue();
+            }
+            Long contemplationId = appointmentRepository.findById(cancelled.getId()).orElseThrow()
+                    .getContemplation().getId();
+            return new CancelScenario(slot.getId(), cancelled.getId(), contemplationId);
+        });
+        var sms = TestDataFactory.userDetails("sms", "Gestor SMS", null, tenant.getId(), tenant.getSlug(),
+                Roles.ROLE_SMS);
+
+        var first = withTenant(() -> contemplationService.cancelContemplationByAdmin(
+                data.contemplationId(), "Paciente desistiu", sms));
+        var second = withTenant(() -> contemplationService.cancelContemplationByAdmin(
+                data.contemplationId(), "Paciente desistiu", sms));
+
+        assertThat(first.sucesso()).isTrue();
+        assertThat(second.mensagem()).isEqualTo("A contemplação já foi cancelada.");
+        withTenant(() -> {
+            assertThat(appointmentRepository.findById(data.appointmentId()).orElseThrow().getStatus())
+                    .isEqualTo(AppointmentStatus.CONTEMPLACAO_CANCELADA);
+            assertThat(medicalSlotRepository.findById(data.slotId()).orElseThrow().getCurrentSlots()).isEqualTo(2);
+            return null;
+        });
+    }
+
+    private record CancelScenario(Long slotId, Long appointmentId, Long contemplationId) {
     }
 
     private void assertContemplated(Appointment original, Priorities criterion, MedicalSlot slot) {
