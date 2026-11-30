@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Convert;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.UniqueConstraint;
 import org.hibernate.annotations.DynamicUpdate;
@@ -68,7 +69,7 @@ public class Patient extends TenantScopedEntity {
     @Column(name = "acs_name")
     private String acsName;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_basic_health_unit")
     private BasicHealthUnit basicHealthUnit;
 

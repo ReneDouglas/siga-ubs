@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -58,6 +59,7 @@ class ContemplationScheduleIntegrationTest {
     @Autowired private MedicalSlotRepository medicalSlotRepository;
     @Autowired private ContemplationJobExecutionRepository jobExecutionRepository;
     @Autowired private Clock clock;
+    @Autowired private TransactionTemplate transactionTemplate;
 
     private Tenant tenant;
 
@@ -89,7 +91,8 @@ class ContemplationScheduleIntegrationTest {
 
         contemplationScheduleService.executeContemplation();
 
-        withTenant(() -> {
+        // Associações lazy: as verificações rodam numa transação aberta depois de definir o tenant.
+        withTenant(() -> transactionTemplate.execute(status -> {
             assertContemplated(data.longWaiting(), Priorities.MAIS_DE_QUATRO_MESES, data.currentSlot());
             assertContemplated(data.urgent(), Priorities.URGENCIA, data.currentSlot());
 
@@ -102,7 +105,7 @@ class ContemplationScheduleIntegrationTest {
             assertThat(medicalSlotRepository.findById(data.previousMonthSlot().getId()).orElseThrow()
                     .getCurrentSlots()).isEqualTo(5);
             return null;
-        });
+        }));
 
         assertThat(jobExecutionRepository.findFirstByTenantIdOrderByStartedAtDescIdDesc(tenant.getId()))
                 .hasValueSatisfying(execution -> assertThat(execution.getStatus()).isEqualTo("COMPLETED"));

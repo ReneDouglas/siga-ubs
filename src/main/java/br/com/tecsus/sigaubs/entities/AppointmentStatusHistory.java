@@ -18,7 +18,7 @@ public class AppointmentStatusHistory extends TenantScopedEntity {
     @Convert(converter = AppointmentStatusConverter.class)
     private AppointmentStatus status;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_appointment")
     private Appointment appointment;
 

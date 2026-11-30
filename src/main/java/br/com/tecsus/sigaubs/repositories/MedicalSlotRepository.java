@@ -53,7 +53,8 @@ public interface MedicalSlotRepository extends JpaRepository<MedicalSlot, Long>,
     @Query("""
                 SELECT ms
                 FROM MedicalSlot ms
-                LEFT JOIN FETCH ms.medicalProcedure
+                LEFT JOIN FETCH ms.medicalProcedure mp
+                LEFT JOIN FETCH mp.specialty
                 LEFT JOIN FETCH ms.basicHealthUnit
                 WHERE ms.referenceMonth >= :startOfMonth
                 AND ms.referenceMonth < :startOfNextMonth

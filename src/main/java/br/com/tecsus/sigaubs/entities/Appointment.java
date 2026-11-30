@@ -55,7 +55,7 @@ public class Appointment extends TenantScopedEntity {
     @JoinColumn(name = "id_patient", updatable = false)
     private Patient patient;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_contemplation")
     private Contemplation contemplation;
 

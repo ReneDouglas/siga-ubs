@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Convert;
@@ -36,7 +37,7 @@ public class Contemplation extends TenantScopedEntity {
     @OneToOne(mappedBy = "contemplation")
     private Appointment appointment;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_available_medical_slot")
     private MedicalSlot medicalSlot;
 
