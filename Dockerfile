@@ -8,7 +8,7 @@ COPY src/main/jte/ src/main/jte/
 COPY src/main/resources/static/ src/main/resources/static/
 RUN mkdir -p target/classes/static/css && npm run build:postcss
 
-FROM eclipse-temurin:21.0.8_9-jdk-jammy
+FROM eclipse-temurin:25.0.5.1_2-jdk-jammy
 RUN groupadd --gid 10001 sigaubs \
     && useradd --uid 10001 --gid sigaubs --create-home --shell /usr/sbin/nologin sigaubs
 WORKDIR /app

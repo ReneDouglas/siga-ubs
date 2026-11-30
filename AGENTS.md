@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-SIGA-UBS is a Java 21 Spring Boot application with server-rendered JTE views and Tailwind CSS assets. Java code lives under `src/main/java/br/com/tecsus/sigaubs`, organized by responsibility: `controllers`, `services`, `repositories`, `entities`, `dtos`, `enums`, `security`, `tenancy`, `config`, `jobs`, and `utils`. JTE templates are in `src/main/jte`, grouped by feature modules such as `patientManagement`, `queueManagement`, and `medicalSlotManagement`; shared layout fragments are in `src/main/jte/fragments`. Static CSS, JS, and images are in `src/main/resources/static`. Application profiles are in `src/main/resources`; the MySQL schema and development seed data are in `docker/mysql`.
+SIGA-UBS is a Java 25 Spring Boot application with server-rendered JTE views and Tailwind CSS assets. Java code lives under `src/main/java/br/com/tecsus/sigaubs`, organized by responsibility: `controllers`, `services`, `repositories`, `entities`, `dtos`, `enums`, `security`, `tenancy`, `config`, `jobs`, and `utils`. JTE templates are in `src/main/jte`, grouped by feature modules such as `patientManagement`, `queueManagement`, and `medicalSlotManagement`; shared layout fragments are in `src/main/jte/fragments`. Static CSS, JS, and images are in `src/main/resources/static`. Application profiles are in `src/main/resources`; the MySQL schema and development seed data are in `docker/mysql`.
 
 ## Build, Test, and Development Commands
 

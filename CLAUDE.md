@@ -8,7 +8,7 @@ SIGA-UBS is a Brazilian healthcare management system for Basic Health Units (UBS
 
 ## Build & Run Commands
 
-**Backend (Maven + Spring Boot 4.0 / Spring Framework 7 / Hibernate 7, Java 21):**
+**Backend (Maven + Spring Boot 4.0 / Spring Framework 7 / Hibernate 7, Java 25 — compilation target and Temurin 25 runtime):**
 ```bash
 SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run   # Exactly one profile must be active: dev, prd or test
 ./mvnw clean package                               # Build JAR (output: target/sigaubs-0.0.1-SNAPSHOT-dev.jar)
