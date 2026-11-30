@@ -6,6 +6,7 @@ import br.com.tecsus.sigaubs.entities.SystemRole;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.entities.Tenant;
 import br.com.tecsus.sigaubs.enums.Roles;
+import br.com.tecsus.sigaubs.exceptions.ResourceNotFoundException;
 import br.com.tecsus.sigaubs.repositories.SystemRoleRepository;
 import br.com.tecsus.sigaubs.repositories.SystemUserRepository;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
@@ -111,6 +112,20 @@ class AdminSmsUserServiceTest {
         assertThat(saved.getCreationUser()).isEqualTo("root");
         assertThat(saved.getCreationDate()).isNotNull();
         assertThat(TenantContextHolder.getCurrentTenantId()).isEmpty();
+    }
+
+    @Test
+    void deveRecusarLoginJaCadastradoNoMunicipio() {
+        when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
+        when(systemRoleRepository.findByRole(Roles.ROLE_SMS.toString())).thenReturn(Optional.of(smsRole));
+        when(systemUserRepository.findByUsername("sms"))
+                .thenReturn(Optional.of(smsUser("sms", "Existente", "sms@example.com", null, null, true)));
+
+        var resultado = service.createSmsUser(1L,
+                smsUser("sms", "SMS", "novo@example.com", "SenhaForte#2026", "SenhaForte#2026", true), loggedUser);
+
+        assertThat(resultado.mensagem()).isEqualTo("Login já cadastrado neste município.");
+        verify(systemUserRepository, never()).save(any());
     }
 
     @Test
@@ -300,14 +315,14 @@ class AdminSmsUserServiceTest {
 
         when(systemUserRepository.findById(99L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.findSmsUser(1L, 99L))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Usuário SMS não encontrado.");
 
         SystemUser nonSms = smsUser("user", "User", "user@example.com", null, null, true);
         nonSms.setRoles(Set.of(role(3L, Roles.ROLE_ATENDENTE)));
         when(systemUserRepository.findById(11L)).thenReturn(Optional.of(nonSms));
         assertThatThrownBy(() -> service.findSmsUser(1L, 11L))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Usuário não possui perfil SMS.");
     }
 
@@ -316,7 +331,7 @@ class AdminSmsUserServiceTest {
         when(tenantRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.findTenant(99L))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Tenant não encontrado.");
     }
 

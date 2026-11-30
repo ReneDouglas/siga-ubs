@@ -69,11 +69,15 @@ public class TenantManagementService {
         if (name == null) {
             return ResultadoOperacao.falha("Nome obrigatório.");
         }
+        String domain = normalizeDomainOrDefault(tenant.getDomain(), slug);
+        if (tenantRepository.existsByDomain(domain)) {
+            return ResultadoOperacao.falha("Domínio já cadastrado.");
+        }
 
         tenant.setId(null);
         tenant.setSlug(slug);
         tenant.setName(name);
-        tenant.setDomain(normalizeDomainOrDefault(tenant.getDomain(), slug));
+        tenant.setDomain(domain);
         tenant.setStatus(TenantStatus.ACTIVE);
         tenant.setCreationDate(LocalDateTime.now());
         tenant.setCreationUser(loggedUser.getLoginUsername());

@@ -48,6 +48,8 @@ public interface TenantRepository extends JpaRepository<Tenant, Long>, JpaSpecif
     @Transactional(readOnly = true)
     boolean existsByDomainAndIdNot(String domain, Long id);
 
+    boolean existsByDomain(String domain);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT tenant FROM Tenant tenant WHERE tenant.id = :id")
     Optional<Tenant> findByIdForUpdate(@Param("id") Long id);

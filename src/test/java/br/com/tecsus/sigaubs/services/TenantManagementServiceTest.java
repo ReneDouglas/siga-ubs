@@ -78,6 +78,10 @@ class TenantManagementServiceTest {
 
         assertThat(service.create(tenantParaCriacao("tabira", " ", null), loggedUser).mensagem())
                 .isEqualTo("Nome obrigatório.");
+
+        when(tenantRepository.existsByDomain("tabira.sigaubs.com.br")).thenReturn(true);
+        assertThat(service.create(tenantParaCriacao("tabira", "Tabira", "tabira.sigaubs.com.br"), loggedUser)
+                .mensagem()).isEqualTo("Domínio já cadastrado.");
         verify(tenantRepository, never()).save(any());
     }
 

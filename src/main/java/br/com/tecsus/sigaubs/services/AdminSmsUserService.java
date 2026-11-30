@@ -7,6 +7,7 @@ import br.com.tecsus.sigaubs.entities.SystemRole;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.entities.Tenant;
 import br.com.tecsus.sigaubs.enums.Roles;
+import br.com.tecsus.sigaubs.exceptions.ResourceNotFoundException;
 import br.com.tecsus.sigaubs.repositories.SystemRoleRepository;
 import br.com.tecsus.sigaubs.repositories.SystemUserRepository;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
@@ -69,7 +70,7 @@ public class AdminSmsUserService {
 
     public Tenant findTenant(Long tenantId) {
         return tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new IllegalArgumentException("Tenant não encontrado."));
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant não encontrado."));
     }
 
     public Page<SystemUser> findSmsUsers(Long tenantId, SmsUserSearchDTO search, Pageable pageable) {
@@ -100,10 +101,10 @@ public class AdminSmsUserService {
         Tenant tenant = findTenant(tenantId);
         return withTenantContext(tenant, () -> transactionTemplate.execute(status -> {
             SystemUser user = systemUserRepository.findById(userId)
-                    .orElseThrow(() -> new IllegalArgumentException("Usuário SMS não encontrado."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Usuário SMS não encontrado."));
             var roleResult = validateSmsRole(user);
             if (roleResult.falhou()) {
-                throw new IllegalArgumentException(roleResult.mensagem());
+                throw new ResourceNotFoundException(roleResult.mensagem());
             }
             return user;
         }));
@@ -135,6 +136,10 @@ public class AdminSmsUserService {
             String email = requireText(systemUser.getEmail(), "E-mail obrigatório.");
             if (email == null) {
                 return ResultadoOperacao.falha("E-mail obrigatório.");
+            }
+            // Login é único por município (uk_su_tenant_username); a busca já roda no contexto do tenant.
+            if (systemUserRepository.findByUsername(username).isPresent()) {
+                return ResultadoOperacao.falha("Login já cadastrado neste município.");
             }
             SystemRole smsRole = roleResult.valor();
             systemUser.setId(null);
@@ -289,7 +294,7 @@ public class AdminSmsUserService {
 
     private boolean canDeactivateSms(Long tenantId) {
         tenantRepository.findByIdForUpdate(tenantId)
-                .orElseThrow(() -> new IllegalArgumentException("Tenant não encontrado."));
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant não encontrado."));
         return systemUserRepository.countActiveByRole(Roles.ROLE_SMS.toString()) > 1;
     }
 
