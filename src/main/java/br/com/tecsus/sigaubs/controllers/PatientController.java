@@ -130,6 +130,7 @@ public class PatientController {
                 model.addAttribute("message", "Paciente atualizado com sucesso.");
                 model.addAttribute("error", false);
             } else {
+                model.addAttribute("patient", patient);
                 model.addAttribute("message", resultado.mensagem());
                 model.addAttribute("error", true);
                 addPatientFormOptions(model, loggedUser);

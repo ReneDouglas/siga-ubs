@@ -112,9 +112,21 @@ class SessionControllerTest {
                 .thenReturn(new PageImpl<>(List.of(user)));
         var model = model();
 
-        assertThat(controller.getSystemUserInsertPageToUpdate(3L, model, loggedUser))
+        assertThat(controller.getSystemUserInsertPageToUpdate(3L, model, loggedUser, redirect()))
                 .isEqualTo("sessionManagement/systemUser_management");
         assertThat(model.get("systemUser")).isSameAs(user);
+    }
+
+    @Test
+    void deveRedirecionarAoEditarUsuarioQueNaoPodeSerGerenciado() {
+        var loggedUser = sms();
+        when(systemUserService.findManageableSystemUserById(1L, loggedUser)).thenReturn(null);
+        var redirect = redirect();
+
+        assertThat(controller.getSystemUserInsertPageToUpdate(1L, model(), loggedUser, redirect))
+                .isEqualTo("redirect:/systemUser-management");
+        assertThat(redirect.getFlashAttributes().get("message"))
+                .isEqualTo("Este usuário não pode ser editado por esta tela.");
     }
 
 }

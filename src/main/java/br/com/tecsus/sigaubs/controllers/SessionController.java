@@ -186,9 +186,17 @@ public class SessionController {
     @PostMapping("/systemUser-management")
     public String getSystemUserInsertPageToUpdate(@RequestParam("id") Long id,
             Model model,
-            @AuthenticationPrincipal SystemUserDetails loggedUser) {
+            @AuthenticationPrincipal SystemUserDetails loggedUser,
+            RedirectAttributes redirectAttributes) {
 
-        model.addAttribute("systemUser", systemUserService.findManageableSystemUserById(id, loggedUser));
+        // A lista mostra todos os usuários do município, mas só os perfis atribuíveis podem ser editados aqui.
+        SystemUser systemUser = systemUserService.findManageableSystemUserById(id, loggedUser);
+        if (systemUser == null) {
+            redirectAttributes.addFlashAttribute("message", "Este usuário não pode ser editado por esta tela.");
+            redirectAttributes.addFlashAttribute("error", true);
+            return "redirect:/systemUser-management";
+        }
+        model.addAttribute("systemUser", systemUser);
         model.addAttribute("searchUser", new SystemUserSearchDTO());
         model.addAttribute("rolesList", systemUserService.getRolesNotAdminAndNotManagement());
         model.addAttribute("basicHealthUnits", basicHealthUnitService

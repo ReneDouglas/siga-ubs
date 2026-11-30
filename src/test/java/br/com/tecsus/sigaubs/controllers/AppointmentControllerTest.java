@@ -1,5 +1,7 @@
 package br.com.tecsus.sigaubs.controllers;
 
+import br.com.tecsus.sigaubs.dtos.AppointmentCommandDTO;
+import br.com.tecsus.sigaubs.dtos.EntityIdDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.Appointment;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
@@ -8,6 +10,7 @@ import br.com.tecsus.sigaubs.entities.Patient;
 import br.com.tecsus.sigaubs.entities.Specialty;
 import br.com.tecsus.sigaubs.enums.Priorities;
 import br.com.tecsus.sigaubs.enums.ProcedureType;
+import br.com.tecsus.sigaubs.enums.Roles;
 import br.com.tecsus.sigaubs.services.AppointmentService;
 import br.com.tecsus.sigaubs.services.PatientService;
 import br.com.tecsus.sigaubs.services.SpecialtyService;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.validation.BeanPropertyBindingResult;
 
 import java.util.List;
 
@@ -46,6 +50,25 @@ class AppointmentControllerTest {
         ubs = TestDataFactory.ubs(1L, "UBS Afogados");
         specialty = TestDataFactory.specialty(2L, "Cardiologia");
         controller = new AppointmentController(patientService, specialtyService, appointmentService);
+    }
+
+    @Test
+    void deveExibirMotivoRealQuandoMarcacaoFalha() {
+        var loggedUser = TestDataFactory.userDetails("atendente", "Atendente", 1L, 1L, "afogados",
+                Roles.ROLE_ATENDENTE);
+        AppointmentCommandDTO command = new AppointmentCommandDTO();
+        command.setPatient(new EntityIdDTO(10L));
+        command.setMedicalProcedure(new EntityIdDTO(3L));
+        command.setPriority(Priorities.ELETIVO);
+        when(appointmentService.registerAppointment(command, loggedUser))
+                .thenReturn(ResultadoOperacao.falha("Paciente não encontrado no escopo autorizado."));
+        var redirectAttributes = redirect();
+
+        controller.registerAppointmentSolicitation(command, new BeanPropertyBindingResult(command, "command"),
+                loggedUser, redirectAttributes);
+
+        assertThat(redirectAttributes.getFlashAttributes().get("message"))
+                .isEqualTo("Paciente não encontrado no escopo autorizado.");
     }
 
     @Test

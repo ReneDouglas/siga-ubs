@@ -126,7 +126,7 @@ public class AppointmentController {
             log.info("Marcação agendada com sucesso.");
         } else {
             log.error("Erro ao registrar consulta: {}", resultado.mensagem());
-            redirectAttributes.addFlashAttribute("message", "Existe uma marcação em aberto para este procedimento.");
+            redirectAttributes.addFlashAttribute("message", resultado.mensagem());
             redirectAttributes.addFlashAttribute("error", true);
         }
 

@@ -1,6 +1,7 @@
 package br.com.tecsus.sigaubs.controllers;
 
 import br.com.tecsus.sigaubs.dtos.PatientAppointmentsHistoryDTO;
+import br.com.tecsus.sigaubs.dtos.PatientCommandDTO;
 import br.com.tecsus.sigaubs.dtos.ResultadoOperacao;
 import br.com.tecsus.sigaubs.entities.BasicHealthUnit;
 import br.com.tecsus.sigaubs.entities.Patient;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.validation.BeanPropertyBindingResult;
 
 import java.util.List;
 
@@ -118,6 +120,22 @@ class PatientControllerTest {
         var model = model();
         controller.getPatientInsertPage(model, 10L, loggedUser);
         assertThat(model.get("patient")).isSameAs(patient);
+    }
+
+    @Test
+    void deveManterFormularioComMensagemQuandoAtualizacaoFalha() {
+        var loggedUser = sms();
+        PatientCommandDTO command = new PatientCommandDTO();
+        command.setId(10L);
+        command.setName("Maria");
+        when(patientService.updatePatient(command, loggedUser)).thenReturn(ResultadoOperacao.falha("UBS não encontrada."));
+        var model = model();
+
+        assertThat(controller.updatePatient(command, new BeanPropertyBindingResult(command, "command"), loggedUser, model))
+                .isEqualTo("patientManagement/patientFragments/patient_form");
+        assertThat(model.get("message")).isEqualTo("UBS não encontrada.");
+        assertThat(model.get("patient")).isInstanceOfSatisfying(Patient.class,
+                patient -> assertThat(patient.getName()).isEqualTo("Maria"));
     }
 
     @Test
