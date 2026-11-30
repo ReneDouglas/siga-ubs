@@ -1,5 +1,7 @@
 HELP.md
 target/
+# Classes geradas pelo JTE em modo de desenvolvimento (app em dev e testes)
+jte-classes/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
