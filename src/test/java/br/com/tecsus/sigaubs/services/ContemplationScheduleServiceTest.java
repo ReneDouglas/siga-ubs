@@ -146,6 +146,21 @@ class ContemplationScheduleServiceTest {
     }
 
     @Test
+    void deveRestaurarTenantDaRequisicaoAoFinal() {
+        TenantResolverService tenantResolverService = mock(TenantResolverService.class);
+        MedicalSlotService medicalSlotService = mock(MedicalSlotService.class);
+        when(tenantResolverService.findActiveTenants()).thenReturn(List.of(tenant(1L, "afogados")));
+        when(medicalSlotService.findAvailableSlotsByReferenceMonth()).thenReturn(List.of());
+        TenantContextHolder.setTenant(7L, "origem");
+
+        service(medicalSlotService, mock(AppointmentService.class), mock(ContemplationService.class),
+                mock(AppointmentStatusHistoryService.class), tenantResolverService, transactionTemplate())
+                .executeContemplation();
+
+        assertThat(TenantContextHolder.getCurrentTenantId()).contains(7L);
+    }
+
+    @Test
     void deveContinuarTentandoTenantsERelancarPrimeiraFalha() {
         TenantResolverService tenantResolverService = mock(TenantResolverService.class);
         MedicalSlotService medicalSlotService = mock(MedicalSlotService.class);

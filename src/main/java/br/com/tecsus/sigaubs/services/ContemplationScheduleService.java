@@ -58,6 +58,8 @@ public class ContemplationScheduleService {
     }
 
     public void executeContemplation() {
+        // O endpoint de teste (dev) chama a rotina numa requisição que já tem tenant: restaurá-lo no fim.
+        var previousTenant = TenantContextHolder.getCurrent();
         var tenants = tenantResolverService.findActiveTenants();
         LocalDate executionDate = LocalDate.now(clock);
         LocalDateTime windowStart = executionDate.atStartOfDay();
@@ -93,7 +95,9 @@ public class ContemplationScheduleService {
                     firstFailure = e;
                 }
             } finally {
-                TenantContextHolder.clear();
+                previousTenant.ifPresentOrElse(
+                        previous -> TenantContextHolder.setTenant(previous.id(), previous.slug()),
+                        TenantContextHolder::clear);
             }
         }
 
