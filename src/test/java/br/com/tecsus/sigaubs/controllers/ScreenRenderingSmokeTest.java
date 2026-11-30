@@ -6,6 +6,7 @@ import br.com.tecsus.sigaubs.entities.MedicalProcedure;
 import br.com.tecsus.sigaubs.entities.MedicalSlot;
 import br.com.tecsus.sigaubs.entities.Patient;
 import br.com.tecsus.sigaubs.entities.Specialty;
+import br.com.tecsus.sigaubs.entities.SystemAdmin;
 import br.com.tecsus.sigaubs.entities.SystemRole;
 import br.com.tecsus.sigaubs.entities.SystemUser;
 import br.com.tecsus.sigaubs.entities.Tenant;
@@ -21,12 +22,14 @@ import br.com.tecsus.sigaubs.repositories.MedicalProcedureRepository;
 import br.com.tecsus.sigaubs.repositories.MedicalSlotRepository;
 import br.com.tecsus.sigaubs.repositories.PatientRepository;
 import br.com.tecsus.sigaubs.repositories.SpecialtyRepository;
+import br.com.tecsus.sigaubs.repositories.SystemAdminRepository;
 import br.com.tecsus.sigaubs.repositories.SystemRoleRepository;
 import br.com.tecsus.sigaubs.repositories.SystemUserRepository;
 import br.com.tecsus.sigaubs.repositories.TenantRepository;
 import br.com.tecsus.sigaubs.services.AppointmentStatusHistoryService;
 import br.com.tecsus.sigaubs.services.ContemplationService;
 import br.com.tecsus.sigaubs.tenancy.TenantContextHolder;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -56,6 +59,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -73,11 +77,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ScreenRenderingSmokeTest {
 
     private static final String PASSWORD = "Smoke#Test2026";
+    private static final String ADMIN_HOST = "admin.sigaubs.com.br";
 
     @Autowired private WebApplicationContext webApplicationContext;
     @Autowired private TenantRepository tenantRepository;
     @Autowired private SystemRoleRepository systemRoleRepository;
     @Autowired private SystemUserRepository systemUserRepository;
+    @Autowired private SystemAdminRepository systemAdminRepository;
     @Autowired private BasicHealthUnitRepository basicHealthUnitRepository;
     @Autowired private SpecialtyRepository specialtyRepository;
     @Autowired private MedicalProcedureRepository medicalProcedureRepository;
@@ -93,6 +99,7 @@ class ScreenRenderingSmokeTest {
     private MockMvc mockMvc;
     private MockHttpSession session;
     private Tenant tenant;
+    private SystemAdmin admin;
     private String host;
     private BasicHealthUnit ubs;
     private Specialty specialty;
@@ -135,11 +142,15 @@ class ScreenRenderingSmokeTest {
         });
 
         session = login("smoke-sms-" + suffix);
+        admin = systemAdmin("smoke-admin-" + suffix);
     }
 
     @AfterAll
     void tearDown() {
         TenantContextHolder.clear();
+        if (admin != null) {
+            systemAdminRepository.delete(admin);
+        }
         if (tenant != null) {
             tenant.setStatus("DISABLED");
             tenantRepository.saveAndFlush(tenant);
@@ -193,9 +204,30 @@ class ScreenRenderingSmokeTest {
     }
 
     @Test
-    void deveRenderizarEspecialidades() throws Exception {
-        render("/specialty-management", specialty.getTitle());
-        render("/specialty-management/specialty?id=" + specialty.getId(), specialty.getTitle());
+    void deveManterEspecialidadesSomenteNoHostAdmin() throws Exception {
+        mockMvc.perform(get("/specialty-management").header("Host", host).session(session))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/admin/specialty-management/create").header("Host", host).session(session).with(csrf())
+                        .param("title", "Invasora").param("proceduresJson", "[]"))
+                .andExpect(status().isForbidden());
+
+        MockHttpSession adminSession = adminLogin();
+        for (String url : List.of("/admin/specialty-management",
+                "/admin/specialty-management/specialty?id=" + specialty.getId())) {
+            mockMvc.perform(get(url).header("Host", ADMIN_HOST).session(adminSession))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(specialty.getTitle())));
+        }
+    }
+
+    private MockHttpSession adminLogin() throws Exception {
+        var login = mockMvc.perform(post("/admin/login").header("Host", ADMIN_HOST).with(csrf())
+                        .param("username", admin.getUsername())
+                        .param("password", PASSWORD))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/tenant-management"))
+                .andReturn();
+        return (MockHttpSession) login.getRequest().getSession(false);
     }
 
     private MockHttpSession login(String username) throws Exception {
@@ -234,6 +266,18 @@ class ScreenRenderingSmokeTest {
         created.setCreationDate(LocalDateTime.now());
         created.setCreationUser("test");
         return tenantRepository.saveAndFlush(created);
+    }
+
+    private SystemAdmin systemAdmin(String username) {
+        SystemAdmin created = new SystemAdmin();
+        created.setUsername(username);
+        created.setPassword(passwordEncoder.encode(PASSWORD));
+        created.setName("Admin Smoke");
+        created.setEmail(username + "@example.com");
+        created.setActive(true);
+        created.setCreationDate(LocalDateTime.now());
+        created.setCreationUser("test");
+        return systemAdminRepository.saveAndFlush(created);
     }
 
     private BasicHealthUnit ubs() {

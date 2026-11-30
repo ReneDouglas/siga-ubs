@@ -7,7 +7,7 @@
 @param List<ProcedureDTO> procedures
 @param CsrfHelper csrf
 <div>
-    <form action="${specialtyDTO.getId() == null ? "/specialty-management/create" : "/specialty-management/update"}"
+    <form action="${specialtyDTO.getId() == null ? "/admin/specialty-management/create" : "/admin/specialty-management/update"}"
           method="post"
           class="grid grid-flow-row grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 xl:grid-cols-12 gap-2 sm:gap-x-4 sm:gap-y-2 w-full px-4 py-2">
 

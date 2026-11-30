@@ -31,8 +31,8 @@ public class SpecialtyService {
         this.medicalProcedureRepository = medicalProcedureRepository;
     }
 
-    @Cacheable(value = CacheNames.SPECIALTIES,
-            key = "T(br.com.tecsus.sigaubs.tenancy.TenantContextHolder).getRequiredTenantId()")
+    // Catálogo global: uma única entrada serve todos os municípios e o host admin, que não tem tenant.
+    @Cacheable(CacheNames.SPECIALTIES)
     @Transactional(readOnly = true)
     public List<Specialty> findSpecialties() {
         return specialtyRepository.findAllByOrderByTitleAsc();

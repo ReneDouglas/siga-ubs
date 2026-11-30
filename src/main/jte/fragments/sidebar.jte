@@ -27,6 +27,10 @@
                 <span class="material-symbols-outlined inline-block align-middle">admin_panel_settings</span>
                 <span data-sidebar-label class="text-nowrap">Admins</span>
             </a>
+            <a href="/admin/specialty-management" class="text-sm bg-slate-950 inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
+                <span class="material-symbols-outlined inline-block align-middle">health_and_safety</span>
+                <span data-sidebar-label class="text-nowrap">Especialidades</span>
+            </a>
             <a href="/admin/session-management" class="text-sm bg-slate-950 inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle">devices</span>
                 <span data-sidebar-label class="text-nowrap">Sessões Ativas</span>
@@ -83,14 +87,6 @@
             <a href="/basicHealthUnit-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
                 <span class="material-symbols-outlined inline-block align-middle hover:text-blue-600">apartment</span>
                 <span data-sidebar-label>UBS</span>
-            </a>
-            @endif
-
-            <%-- Specialty Item — somente SMS --%>
-            @if(secHelper.hasRole("SMS"))
-            <a href="/specialty-management" class="text-sm inline-flex flex-nowrap items-center p-2.5 gap-x-2 tracking-wide rounded-lg text-white hover:bg-white hover:text-slate-900 overflow-hidden flex-shrink-0 min-h-10">
-                <span class="material-symbols-outlined inline-block align-middle hover:text-green-600">health_and_safety</span>
-                <span data-sidebar-label class="text-nowrap">Especialidades</span>
             </a>
             @endif
 

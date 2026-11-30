@@ -28,7 +28,7 @@
                 <td class="border-b text-sm px-4">
                     <div class="inline-flex">
                         <div class="relative group">
-                            <a href="/specialty-management/specialty?id=${specialty.getId()}"
+                            <a href="/admin/specialty-management/specialty?id=${specialty.getId()}"
                                class="inline-flex p-2 rounded-lg hover:bg-slate-200 cursor-pointer transition transition-300">
                                 <span class="material-symbols-outlined hover:text-blue-500">edit</span>
                             </a>

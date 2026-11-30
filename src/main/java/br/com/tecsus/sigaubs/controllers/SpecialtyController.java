@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -23,7 +24,10 @@ import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.validation.BindingResult;
 
+// Especialidades e procedimentos formam um catálogo global: só o admin global os mantém.
 @Controller
+@RequestMapping("/admin/specialty-management")
+@PreAuthorize("hasRole('ADMIN')")
 public class SpecialtyController {
 
     private static final Logger log = LoggerFactory.getLogger(SpecialtyController.class);
@@ -36,8 +40,7 @@ public class SpecialtyController {
         objectMapper = new ObjectMapper();
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @GetMapping("/specialty-management")
+    @GetMapping
     public String getSpecialtiesPage(Model model) {
 
         model.addAttribute("specialtyDTO", new SpecialtyDTO());
@@ -47,8 +50,7 @@ public class SpecialtyController {
         return "specialtyManagement/specialty_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @GetMapping("/specialty-management/specialty")
+    @GetMapping("/specialty")
     public String getSpecialtyToEdit(Model model, @RequestParam("id") Long id) {
 
         SpecialtyDTO specialtyDTO = specialtyService.findFetchedSpecialty(id);
@@ -60,8 +62,7 @@ public class SpecialtyController {
         return "specialtyManagement/specialty_management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @PostMapping("/specialty-management/create")
+    @PostMapping("/create")
     public String registerSpecialty(@Valid @ModelAttribute SpecialtyDTO specialtyDTO,
                                     BindingResult bindingResult,
                                     @RequestParam("proceduresJson") String proceduresJson,
@@ -90,11 +91,10 @@ public class SpecialtyController {
             redirectAttributes.addFlashAttribute("error", true);
             log.error("Erro ao cadastrar especialidade [{}].", e.getClass().getSimpleName());
         }
-        return "redirect:/specialty-management";
+        return "redirect:/admin/specialty-management";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SMS')")
-    @PostMapping("/specialty-management/update")
+    @PostMapping("/update")
     public String updateSpecialty(@Valid @ModelAttribute SpecialtyDTO specialtyDTO,
                                   BindingResult bindingResult,
                                   @RequestParam("proceduresJson") String proceduresJson,
@@ -123,7 +123,7 @@ public class SpecialtyController {
             redirectAttributes.addFlashAttribute("error", true);
             log.error("Erro ao atualizar especialidade [{}].", e.getClass().getSimpleName());
         }
-        return "redirect:/specialty-management";
+        return "redirect:/admin/specialty-management";
     }
 
 }

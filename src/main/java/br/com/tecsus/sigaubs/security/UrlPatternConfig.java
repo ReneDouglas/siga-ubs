@@ -25,7 +25,6 @@ public final class UrlPatternConfig {
             "/patient-management/**",
             "/patient-list/**",
             "/appointment-management/**",
-            "/specialty-management/**",
             "/medicalSlot-management/**",
             "/contemplation-management/**",
             "/queue-management/**",
