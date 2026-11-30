@@ -68,6 +68,8 @@ public class WebSecurityConfig {
     }
 
     // authorization
+    // Só a primeira cadeia cujo securityMatcher casa é executada. Esta captura todo /actuator/**;
+    // o Actuator roda na porta de gerenciamento (9090), protegida pela rede (não publicada).
     @Bean
     @Order(0)
     public SecurityFilterChain managementSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -98,8 +100,7 @@ public class WebSecurityConfig {
                     "/expired",
                     "/maintenance",
                     "/webjars/**",
-                    "/favicon.ico",
-                    "/actuator/health").permitAll();
+                    "/favicon.ico").permitAll();
             authConfig.requestMatchers("/admin/**")
                     .hasAuthority(Roles.ROLE_ADMIN.name());
             authConfig.anyRequest().denyAll();
@@ -153,9 +154,6 @@ public class WebSecurityConfig {
 
         http.authorizeHttpRequests(authConfig -> {
             authConfig.requestMatchers(PUBLIC_MATCHERS).permitAll();
-            authConfig.requestMatchers("/actuator/health").permitAll();
-            authConfig.requestMatchers("/actuator/**")
-                    .hasAuthority(Roles.ROLE_ADMIN.name());
             authConfig.requestMatchers("/admin/**").denyAll();
             authConfig.requestMatchers(PRIVATE_MATCHERS).authenticated();
             authConfig.anyRequest().authenticated();
