@@ -12,7 +12,6 @@ import br.com.tecsus.sigaubs.repositories.MedicalProcedureRepository;
 import br.com.tecsus.sigaubs.security.SystemUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -31,15 +30,13 @@ public class BasicHealthUnitService {
 
     private final BasicHealthUnitRepository basicHealthUnitRepository;
     private final MedicalProcedureRepository medicalProcedureRepository;
-    private SystemUserService systemUserService;
+    private final SystemUserService systemUserService;
 
-    public BasicHealthUnitService(BasicHealthUnitRepository basicHealthUnitRepository, MedicalProcedureRepository medicalProcedureRepository) {
+    public BasicHealthUnitService(BasicHealthUnitRepository basicHealthUnitRepository,
+            MedicalProcedureRepository medicalProcedureRepository,
+            SystemUserService systemUserService) {
         this.basicHealthUnitRepository = basicHealthUnitRepository;
         this.medicalProcedureRepository = medicalProcedureRepository;
-    }
-
-    @Autowired
-    public void setSystemUserService(SystemUserService systemUserService) {
         this.systemUserService = systemUserService;
     }
 

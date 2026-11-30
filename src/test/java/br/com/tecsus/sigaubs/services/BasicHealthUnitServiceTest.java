@@ -42,8 +42,8 @@ class BasicHealthUnitServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BasicHealthUnitService(basicHealthUnitRepository, medicalProcedureRepository);
-        service.setSystemUserService(systemUserService);
+        service = new BasicHealthUnitService(basicHealthUnitRepository, medicalProcedureRepository,
+                systemUserService);
     }
 
     @Test
