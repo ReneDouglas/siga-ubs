@@ -112,6 +112,28 @@ class TenantInfrastructureTest {
     }
 
     @Test
+    void filtroDeResolucaoDeveServirRecursosEstaticosDuranteManutencao() throws Exception {
+        TenantResolverService resolver = mock(TenantResolverService.class);
+        when(resolver.resolveSlug(null, "afogados.localhost"))
+                .thenReturn(new TenantResolverService.SlugResolution(Optional.of("afogados"), false));
+        when(resolver.findContextBySlug("afogados")).thenReturn(Optional.of(new TenantContext(1L, "afogados")));
+        TenantResolutionFilter filter = new TenantResolutionFilter(resolver, maintenance(true));
+
+        for (String path : List.of("/css/style.build.tailwind.css", "/js/main.js", "/images/logo-v2.svg",
+                "/vendor/material-symbols/outlined.css", "/favicon.ico")) {
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+            request.addHeader("Host", "afogados.localhost");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            FilterChain chain = mock(FilterChain.class);
+
+            filter.doFilter(request, response, chain);
+
+            assertThat(response.getForwardedUrl()).as(path).isNull();
+            verify(chain).doFilter(request, response);
+        }
+    }
+
+    @Test
     void filtroDeResolucaoDeveBloquearTenantInexistenteERootSemTenant() throws Exception {
         TenantResolverService resolver = mock(TenantResolverService.class);
         when(resolver.resolveSlug(null, "inexistente.localhost"))

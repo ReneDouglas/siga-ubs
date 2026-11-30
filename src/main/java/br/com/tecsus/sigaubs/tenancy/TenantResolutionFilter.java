@@ -62,6 +62,7 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             MDC.put("tenant_slug", tenant.slug());
 
             if (!isMaintenancePage(request)
+                    && !isStaticResource(request)
                     && (isGlobalMaintenanceEnabled() || tenant.isMaintenance())) {
                 forwardToMaintenance(request, response, tenant);
                 return;
@@ -76,11 +77,17 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     }
 
     private boolean isAllowedWithoutTenant(HttpServletRequest request) {
+        return request.getRequestURI().equals("/actuator/health") || isStaticResource(request);
+    }
+
+    // Também liberados durante a manutenção: a própria página de manutenção carrega CSS, JS e imagens.
+    private boolean isStaticResource(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path.equals("/actuator/health")
-                || path.startsWith("/css/")
+        return path.startsWith("/css/")
                 || path.startsWith("/js/")
                 || path.startsWith("/images/")
+                || path.startsWith("/vendor/")
+                || path.startsWith("/webjars/")
                 || path.equals("/favicon.ico");
     }
 
